@@ -206,7 +206,7 @@ export default function TeamPage() {
                   <Th className="hidden sm:table-cell">Role</Th>
                   <Th className="hidden md:table-cell">Companies</Th>
                   <Th className="hidden lg:table-cell">Last active</Th>
-                  <Th>Status</Th>
+                  <Th className="hidden sm:table-cell">Status</Th>
                   <Th className="w-12" />
                 </tr>
               </THead>
@@ -230,7 +230,10 @@ export default function TeamPage() {
                                 {member.isYou ? <Badge tone="primary">You</Badge> : null}
                               </p>
                               <p className="truncate text-[12px] text-faint">{member.email}</p>
-                              <p className="mt-0.5 text-[12px] text-muted sm:hidden">{member.role?.name ?? "No role"}</p>
+                              <p className="mt-0.5 text-[12px] text-muted sm:hidden">
+                                {member.role?.name ?? "No role"}
+                                {member.status === "SUSPENDED" ? " · Suspended" : null}
+                              </p>
                             </div>
                           </div>
                         </Td>
@@ -246,7 +249,7 @@ export default function TeamPage() {
                         <Td className="hidden whitespace-nowrap text-[13px] text-muted lg:table-cell">
                           {member.lastActiveAt ? timeAgo(member.lastActiveAt) : "Never"}
                         </Td>
-                        <Td>
+                        <Td className="hidden sm:table-cell">
                           {member.status === "ACTIVE" ? (
                             <Badge tone="success" dot>
                               Active
