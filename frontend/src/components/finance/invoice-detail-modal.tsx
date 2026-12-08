@@ -77,6 +77,7 @@ export function InvoiceDetailModal({
 
   const invoice = detail.data ?? null;
   const canManage = can(isInvoice ? "receivables.manage" : "payables.manage");
+  const canIssue = can(isInvoice ? "receivables.issue" : "payables.issue");
   const postedPayments = invoice?.payments.filter((payment) => payment.status === "POSTED") ?? [];
   const canVoid =
     invoice &&
@@ -180,18 +181,20 @@ export function InvoiceDetailModal({
                 <Button variant="secondary" onClick={() => onEdit(invoice)}>
                   <Pencil className="size-3.5" /> Edit draft
                 </Button>
-                <Button variant="primary" loading={busy} onClick={issue}>
-                  <CheckCircle2 className="size-3.5" /> Issue {noun}
-                </Button>
+                {canIssue ? (
+                  <Button variant="primary" loading={busy} onClick={issue}>
+                    <CheckCircle2 className="size-3.5" /> Issue {noun}
+                  </Button>
+                ) : null}
               </>
             ) : null}
-            {canManage && invoice.status === "ISSUED" ? (
+            {canIssue && invoice.status === "ISSUED" ? (
               <Button variant="primary" onClick={() => onPay(invoice)}>
                 <BanknoteArrowDown className="size-3.5" />
                 {isInvoice ? "Record payment" : "Record payment"}
               </Button>
             ) : null}
-            {canManage && canVoid ? (
+            {canIssue && canVoid ? (
               <Button variant="danger" onClick={() => setVoidOpen((open) => !open)}>
                 <XCircle className="size-3.5" /> Void
               </Button>
@@ -331,7 +334,7 @@ export function InvoiceDetailModal({
                           )}
                         </Td>
                         <Td>
-                          {canManage && payment.status === "POSTED" ? (
+                          {canIssue && payment.status === "POSTED" ? (
                             voidPaymentId === payment.id ? (
                               <div className="flex items-center gap-1.5">
                                 <Button size="sm" variant="danger" loading={busy} onClick={() => void voidPayment(payment.id)}>

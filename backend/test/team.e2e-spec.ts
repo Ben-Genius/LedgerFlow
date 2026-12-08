@@ -189,6 +189,80 @@ describe('Team & roles (e2e)', () => {
     await call(clerk, 'post', `${entity}/transactions/${a.entityId}/post`).expect(403);
     await call(clerk, 'get', `${entity}/reports/trial-balance`).expect(403);
     await call(clerk, 'get', '/team/members').expect(403);
+
+    // Draft invoices yes (the guard lets it through to validation), issuing no.
+    await call(clerk, 'post', `${entity}/invoices`).send({}).expect(400);
+    await call(clerk, 'post', `${entity}/invoices/${a.entityId}/issue`).expect(403);
+    const issueNow = {
+      contactId: a.entityId,
+      issueDate: '2026-12-08',
+      lines: [{ description: 'Cement', accountId: a.entityId, unitPrice: '10.00' }],
+      issue: true,
+    };
+    await call(clerk, 'post', `${entity}/invoices`).send(issueNow).expect(403);
+    await call(clerk, 'post', `${entity}/bills/${a.entityId}/payments`).send({}).expect(403);
+  });
+
+  describe('custom roles', () => {
+    it('creates a role with what its permissions need, and enforces it at once', async () => {
+      const created = await call(a, 'post', '/team/roles')
+        .send({ name: 'Sales clerk', description: 'Drafts invoices', permissions: ['receivables.manage'] })
+        .expect(201);
+      const roles = (await call(a, 'get', '/team/roles').expect(200)).body;
+      const role = roles.roles.find((r: { id: string }) => r.id === created.body.id);
+      expect(role).toMatchObject({ isSystem: false, editable: true, assignable: true });
+      expect(role.permissions).toEqual(['accounting.view', 'receivables.manage', 'receivables.view']);
+      expect(roles.requires['receivables.issue']).toEqual(['receivables.manage']);
+
+      await call(a, 'post', '/team/roles').send({ name: 'sales CLERK', permissions: ['reports.view'] }).expect(409);
+      await call(a, 'post', '/team/roles').send({ name: 'Nothing', permissions: [] }).expect(400);
+      await call(a, 'post', '/team/roles').send({ name: 'Typo', permissions: ['reports.vew'] }).expect(400);
+
+      const { token } = await invite(a, { email: mail('sc'), fullName: 'Sally Sales', roleId: created.body.id });
+      const sally = { token: (await accept(token, { password: PASSWORD })).body.accessToken, orgId: a.orgId };
+      const entity = `/legal-entities/${a.entityId}`;
+      await call(sally, 'get', `${entity}/invoices`).expect(200);
+      await call(sally, 'get', `${entity}/reports/trial-balance`).expect(403);
+
+      // Widening the role takes effect on her next request; a role in use cannot be deleted.
+      await call(a, 'patch', `/team/roles/${created.body.id}`)
+        .send({ name: 'Sales clerk', permissions: ['receivables.manage', 'reports.view'] })
+        .expect(204);
+      await call(sally, 'get', `${entity}/reports/trial-balance`).expect(200);
+      expect((await call(a, 'delete', `/team/roles/${created.body.id}`).expect(409)).body.message).toMatch(/1 member/);
+    });
+
+    it('keeps built-in roles fixed and unused roles removable', async () => {
+      await call(a, 'patch', `/team/roles/${roleIds.viewer}`).send({ name: 'Viewer', permissions: ['reports.view'] }).expect(400);
+      await call(a, 'delete', `/team/roles/${roleIds.viewer}`).expect(400);
+
+      const spare = await call(a, 'post', '/team/roles').send({ name: 'Spare', permissions: ['reports.view'] }).expect(201);
+      await call(a, 'delete', `/team/roles/${spare.body.id}`).expect(204);
+      await call(a, 'delete', `/team/roles/${spare.body.id}`).expect(404);
+    });
+
+    it('does not let anyone grant or change access beyond their own, or edit their own role', async () => {
+      const { token } = await invite(a, { email: mail('admin2'), fullName: 'Adwoa Admin', roleId: roleIds.admin });
+      const admin = { token: (await accept(token, { password: PASSWORD })).body.accessToken, orgId: a.orgId };
+
+      // Administrators lack organisation.manage, so cannot put it in a role.
+      await call(admin, 'post', '/team/roles').send({ name: 'Too much', permissions: ['organisation.manage'] }).expect(403);
+      const ownerish = await call(a, 'post', '/team/roles').send({ name: 'Org editor', permissions: ['organisation.manage'] }).expect(201);
+      await call(admin, 'patch', `/team/roles/${ownerish.body.id}`).send({ name: 'Org editor', permissions: ['reports.view'] }).expect(403);
+      await call(admin, 'delete', `/team/roles/${ownerish.body.id}`).expect(403);
+
+      // Nobody edits the role they hold.
+      const own = await call(a, 'post', '/team/roles').send({ name: 'Team lead', permissions: ['roles.manage', 'reports.view'] }).expect(201);
+      const lead = await invite(a, { email: mail('lead'), fullName: 'Lee Lead', roleId: own.body.id });
+      const leader = { token: (await accept(lead.token, { password: PASSWORD })).body.accessToken, orgId: a.orgId };
+      const seen = (await call(leader, 'get', '/team/roles').expect(200)).body.roles;
+      expect(seen.find((r: { id: string }) => r.id === own.body.id).editable).toBe(false);
+      await call(leader, 'patch', `/team/roles/${own.body.id}`).send({ name: 'Team lead', permissions: ['roles.manage'] }).expect(403);
+
+      // A viewer (b, in a's organisation) has no roles.manage at all.
+      await call(b, 'post', '/team/roles').send({ name: 'Other org', permissions: ['reports.view'] }).expect(201);
+      await call({ token: b.token, orgId: a.orgId }, 'post', '/team/roles').send({ name: 'Sneaky', permissions: ['reports.view'] }).expect(403);
+    });
   });
 
   it('keeps each organisation’s team private', async () => {

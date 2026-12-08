@@ -581,11 +581,21 @@ export interface TeamRole extends RoleRef {
   permissions: string[];
   /** You hold every permission of this role, so you may give it to others. */
   assignable: boolean;
+  /** A custom role you may change or delete (never one you hold yourself). */
+  editable: boolean;
 }
 
 export interface TeamRolesResponse {
   roles: TeamRole[];
   groups: { label: string; permissions: { key: string; description: string }[] }[];
+  /** Permissions each permission needs to be usable; saved roles always include them. */
+  requires: Record<string, string[]>;
+}
+
+export interface RoleInput {
+  name: string;
+  description?: string;
+  permissions: string[];
 }
 
 export interface TeamInvitation {

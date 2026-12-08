@@ -32,6 +32,7 @@ import type {
   AcceptInvitationResponse,
   InvitationPreview,
   InviteInput,
+  RoleInput,
   InviteResult,
   TeamInvitation,
   TeamMember,
@@ -65,6 +66,12 @@ export const teamApi = {
     api<void>(`/team/invitations/${id}`, { method: "DELETE", organisationId: org }),
   updateMember: (org: string, id: string, input: UpdateMemberInput) =>
     api<void>(`/team/members/${id}`, { method: "PATCH", json: input, organisationId: org }),
+  createRole: (org: string, input: RoleInput) =>
+    api<{ id: string }>("/team/roles", { method: "POST", json: input, organisationId: org }),
+  updateRole: (org: string, id: string, input: RoleInput) =>
+    api<void>(`/team/roles/${id}`, { method: "PATCH", json: input, organisationId: org }),
+  deleteRole: (org: string, id: string) =>
+    api<void>(`/team/roles/${id}`, { method: "DELETE", organisationId: org }),
 };
 
 export type { TeamInvitation, TeamMember, TeamRolesResponse };

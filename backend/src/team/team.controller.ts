@@ -8,6 +8,8 @@ import {
 import {
   type InviteInput,
   inviteSchema,
+  type RoleInput,
+  roleSchema,
   TeamService,
   type UpdateMemberInput,
   updateMemberSchema,
@@ -41,6 +43,34 @@ export class TeamController {
   @RequirePermissions('users.view')
   roles(@CurrentTenant() tenant: TenantRequestContext) {
     return this.team.roles(tenant);
+  }
+
+  /** Custom roles. Built-in roles stay as they are; duplicate one to change it. */
+  @Post('roles')
+  @RequirePermissions('roles.manage')
+  createRole(@CurrentTenant() tenant: TenantRequestContext, @Body({ schema: roleSchema }) body: RoleInput) {
+    return this.team.createRole(tenant, body);
+  }
+
+  @Patch('roles/:roleId')
+  @RequirePermissions('roles.manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async updateRole(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('roleId', { schema: id }) roleId: string,
+    @Body({ schema: roleSchema }) body: RoleInput,
+  ): Promise<void> {
+    await this.team.updateRole(tenant, roleId, body);
+  }
+
+  @Delete('roles/:roleId')
+  @RequirePermissions('roles.manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteRole(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('roleId', { schema: id }) roleId: string,
+  ): Promise<void> {
+    await this.team.deleteRole(tenant, roleId);
   }
 
   @Get('invitations')

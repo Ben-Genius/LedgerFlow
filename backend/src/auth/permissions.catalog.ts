@@ -36,9 +36,11 @@ export const PERMISSIONS = {
   'payments.approve': 'Approve payment requests',
   'procurement.manage': 'Create and edit purchase orders',
   'receivables.view': 'View customers, invoices and what customers owe',
-  'receivables.manage': 'Manage customers and customer invoices',
+  'receivables.manage': 'Manage customers and prepare draft invoices',
+  'receivables.issue': 'Issue and void invoices and record customer payments',
   'payables.view': 'View suppliers, bills and what the company owes',
-  'payables.manage': 'Manage suppliers and supplier invoices',
+  'payables.manage': 'Manage suppliers and prepare draft bills',
+  'payables.issue': 'Approve and void bills and record supplier payments',
 
   // Data
   'imports.manage': 'Import Excel and CSV files',
@@ -90,7 +92,9 @@ export const SYSTEM_ROLES: readonly SystemRoleDefinition[] = [
       'payments.request',
       'procurement.manage',
       'receivables.manage',
+      'receivables.issue',
       'payables.manage',
+      'payables.issue',
       'imports.manage',
       'reconciliation.manage',
       'documents.manage',
@@ -103,10 +107,11 @@ export const SYSTEM_ROLES: readonly SystemRoleDefinition[] = [
     permissions: [...VIEW, 'transactions.approve', 'payments.approve'],
   },
   {
-    // Keep in step with the backfill in migration 20261208130000_data_entry_role.
+    // Existing organisations got this role from migrations 20261208130000_data_entry_role and
+    // 20261208140000_custom_roles: keep the two in step with this list.
     key: 'data_entry',
     name: 'Data entry',
-    description: 'Records transactions as drafts for someone else to post; no reports or team access',
+    description: 'Prepares draft transactions, invoices and bills for someone else to post; no reports or team access',
     permissions: [
       'accounts.view',
       'transactions.view',
@@ -115,7 +120,9 @@ export const SYSTEM_ROLES: readonly SystemRoleDefinition[] = [
       'accounting.view',
       'projects.view',
       'receivables.view',
+      'receivables.manage',
       'payables.view',
+      'payables.manage',
       'payments.request',
       'documents.view',
       'documents.manage',
@@ -147,7 +154,17 @@ export const PERMISSION_GROUPS: readonly { label: string; keys: readonly Permiss
   },
   {
     label: 'Sales and purchases',
-    keys: ['receivables.view', 'receivables.manage', 'payables.view', 'payables.manage', 'payments.request', 'payments.approve', 'procurement.manage'],
+    keys: [
+      'receivables.view',
+      'receivables.manage',
+      'receivables.issue',
+      'payables.view',
+      'payables.manage',
+      'payables.issue',
+      'payments.request',
+      'payments.approve',
+      'procurement.manage',
+    ],
   },
   {
     label: 'Projects and budgets',
@@ -158,3 +175,40 @@ export const PERMISSION_GROUPS: readonly { label: string; keys: readonly Permiss
     keys: ['reports.view', 'imports.manage', 'reconciliation.manage', 'documents.view', 'documents.manage'],
   },
 ];
+
+/**
+ * What each permission needs to be usable: the screens behind an action also read other
+ * data. Roles are saved with these added, so a custom role can never be half-working.
+ */
+export const PERMISSION_REQUIRES: Partial<Record<PermissionKey, readonly PermissionKey[]>> = {
+  'users.invite': ['users.view'],
+  'users.manage': ['users.view'],
+  'roles.manage': ['users.view'],
+  'accounts.manage': ['accounts.view'],
+  'transactions.create': ['transactions.view', 'accounts.view', 'accounting.view'],
+  'transactions.approve': ['transactions.view'],
+  'transactions.post': ['transactions.view', 'accounting.view'],
+  'accounting.manage': ['accounting.view'],
+  'journals.post': ['accounting.view'],
+  'periods.close': ['accounting.view'],
+  'projects.manage': ['projects.view'],
+  'budgets.manage': ['projects.view'],
+  'receivables.manage': ['receivables.view', 'accounting.view'],
+  'receivables.issue': ['receivables.manage'],
+  'payables.manage': ['payables.view', 'accounting.view'],
+  'payables.issue': ['payables.manage'],
+  'reconciliation.manage': ['accounts.view', 'transactions.view'],
+  'documents.manage': ['documents.view'],
+};
+
+/** The given permissions plus everything they need, transitively. */
+export function withRequiredPermissions(keys: Iterable<PermissionKey>): PermissionKey[] {
+  const result = new Set<PermissionKey>();
+  const visit = (key: PermissionKey) => {
+    if (result.has(key)) return;
+    result.add(key);
+    PERMISSION_REQUIRES[key]?.forEach(visit);
+  };
+  [...keys].forEach(visit);
+  return [...result].sort();
+}

@@ -48,7 +48,7 @@ export function InvoiceModal({
   const editing = Boolean(invoice);
   const noun = direction === "invoices" ? "invoice" : "bill";
   const contactRole = direction === "invoices" ? "customer" : "supplier";
-  const managePermission = direction === "invoices" ? "receivables.manage" : "payables.manage";
+  const issuePermission = direction === "invoices" ? "receivables.issue" : "payables.issue";
 
   const [contactId, setContactId] = useState("");
   const [issueDate, setIssueDate] = useState(todayIso());
@@ -114,11 +114,11 @@ export function InvoiceModal({
       setReference("");
       setNotes("");
       setProjectId("");
-      setIssue(can(managePermission));
+      setIssue(can(issuePermission));
       setLines([{ key: 1, description: "", accountId: "", quantity: "1", unitPrice: "" }]);
       setNextKey(2);
     }
-  }, [open, invoice, can, managePermission]);
+  }, [open, invoice, can, issuePermission]);
 
   useEffect(() => {
     if (!open || editing) return;
@@ -201,7 +201,7 @@ export function InvoiceModal({
           reference: reference.trim() || null,
           notes: notes.trim() || null,
           lines: payloadLines,
-          issue: issue && can(managePermission),
+          issue: issue && can(issuePermission),
         });
         toast.success(
           issue ? `${noun === "invoice" ? "Invoice" : "Bill"} issued` : `Draft ${noun} saved`,
@@ -241,7 +241,7 @@ export function InvoiceModal({
           </div>
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button variant="primary" loading={saving} onClick={submit}>
-            {editing ? "Save draft" : issue && can(managePermission) ? `Issue ${noun}` : `Save draft ${noun}`}
+            {editing ? "Save draft" : issue && can(issuePermission) ? `Issue ${noun}` : `Save draft ${noun}`}
           </Button>
         </>
       }
@@ -395,7 +395,7 @@ export function InvoiceModal({
           </div>
         </div>
 
-        {!editing && can(managePermission) ? (
+        {!editing && can(issuePermission) ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface-2/60 px-3.5 py-2.5">
             <Checkbox
               checked={issue}

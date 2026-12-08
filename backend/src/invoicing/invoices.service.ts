@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -240,6 +241,10 @@ export class InvoicesService {
     input: CreateInvoiceInput,
   ) {
     assertEntityAccess(tenant, legalEntityId);
+    const issuePermission = direction === 'SALES' ? 'receivables.issue' : 'payables.issue';
+    if (input.issue && !tenant.permissions.has(issuePermission)) {
+      throw new ForbiddenException('You may prepare drafts but not issue them; save it as a draft');
+    }
     return this.run(tenant, async (tx) => {
       const entity = await requireEntity(tx, legalEntityId);
       const contact = await this.requireContact(tx, legalEntityId, direction, input.contactId);

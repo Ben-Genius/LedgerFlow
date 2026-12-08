@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  Check,
   Clock3,
   Crown,
   Link2,
@@ -10,7 +9,6 @@ import {
   MoreHorizontal,
   PauseCircle,
   PlayCircle,
-  ShieldCheck,
   UserCog,
   UsersRound,
   XCircle,
@@ -31,6 +29,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Table, TableWrap, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
 import { ErrorBlock, NoCompany } from "@/components/finance/states";
 import { InviteModal, MemberModal } from "@/components/team/team-modals";
+import { RolesView } from "@/components/team/roles-view";
 
 type Tab = "members" | "invitations" | "roles";
 
@@ -400,7 +399,7 @@ export default function TeamPage() {
         </Card>
       ) : null}
 
-      {tab === "roles" ? <RolesView data={roles.data} /> : null}
+      {tab === "roles" ? <RolesView data={roles.data} orgId={orgId} onChanged={() => roles.mutate()} /> : null}
 
       <InviteModal
         open={inviteOpen}
@@ -461,84 +460,6 @@ export default function TeamPage() {
       >
         <span className="sr-only">Confirm</span>
       </Modal>
-    </div>
-  );
-}
-
-/** What each role can do: role cards, then a permission matrix grouped by area. */
-function RolesView({ data }: { data: TeamRolesResponse | undefined }) {
-  if (!data) return <Skeleton className="h-96 w-full" />;
-  const { roles, groups } = data;
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {roles.map((role) => (
-          <div key={role.id} className="flex flex-col rounded-[var(--radius-frame)] border border-line bg-surface-2 p-1">
-            <div className="flex-1 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-              <p className="flex items-center gap-1.5 text-[14px] font-medium">
-                {role.key === "owner" ? <Crown className="size-3.5 text-accent" /> : <ShieldCheck className="size-3.5 text-primary" />}
-                {role.name}
-              </p>
-              <p className="mt-1 text-[12.5px] leading-[1.45] text-muted">{role.description}</p>
-            </div>
-            <div className="flex items-center justify-between px-3 pb-1 pt-1.5 text-[12px] text-muted">
-              <span>
-                {role.memberCount} member{role.memberCount === 1 ? "" : "s"}
-              </span>
-              <span className="font-mono">{role.permissions.length} permissions</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <Card className="overflow-hidden">
-        <TableWrap scroll>
-          <Table className="min-w-[720px]">
-            <THead sticky>
-              <tr>
-                <Th className="sticky left-0 z-10 bg-surface-2">Permission</Th>
-                {roles.map((role) => (
-                  <Th key={role.id} className="text-center">
-                    {role.name}
-                  </Th>
-                ))}
-              </tr>
-            </THead>
-            <TBody>
-              {groups.map((group) => [
-                <tr key={group.label} className="bg-surface-2/60">
-                  <td
-                    colSpan={roles.length + 1}
-                    className="px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted"
-                  >
-                    {group.label}
-                  </td>
-                </tr>,
-                ...group.permissions.map((permission) => (
-                  <Tr key={permission.key}>
-                    <Td className="sticky left-0 bg-surface text-[13px]">{permission.description}</Td>
-                    {roles.map((role) => (
-                      <Td key={role.id} className="text-center">
-                        {role.permissions.includes(permission.key) ? (
-                          <Check className="mx-auto size-4 text-success" aria-label="Allowed" />
-                        ) : (
-                          <span className="text-faint" aria-label="Not allowed">
-                            —
-                          </span>
-                        )}
-                      </Td>
-                    ))}
-                  </Tr>
-                )),
-              ])}
-            </TBody>
-          </Table>
-        </TableWrap>
-      </Card>
-      <p className="text-[12px] text-faint">
-        Some permissions, such as approving transactions, belong to features still being built; they take effect when those
-        features arrive.
-      </p>
     </div>
   );
 }

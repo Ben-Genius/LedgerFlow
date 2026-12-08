@@ -10,8 +10,11 @@ import { z } from 'zod';
 import {
   OWNER_ROLE_KEY,
   PERMISSION_GROUPS,
+  PERMISSION_REQUIRES,
   PERMISSIONS,
+  type PermissionKey,
   SYSTEM_ROLES,
+  withRequiredPermissions,
 } from '../auth/permissions.catalog.js';
 import { PrismaService, type Tx } from '../prisma/prisma.service.js';
 import type { TenantRequestContext } from '../tenancy/tenant.decorators.js';
@@ -47,6 +50,15 @@ export const updateMemberSchema = z
   })
   .refine((value) => Object.values(value).some((field) => field !== undefined), 'Nothing to change');
 export type UpdateMemberInput = z.output<typeof updateMemberSchema>;
+
+const permissionKey = z.enum(Object.keys(PERMISSIONS) as [PermissionKey, ...PermissionKey[]], 'Unknown permission');
+
+export const roleSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+  description: z.string().trim().max(300).optional(),
+  permissions: z.array(permissionKey).min(1, 'Choose at least one permission').max(200),
+});
+export type RoleInput = z.output<typeof roleSchema>;
 
 export function hashInvitationToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
@@ -114,10 +126,7 @@ export class TeamService {
           description: true,
           isSystem: true,
           permissions: { select: { permission: { select: { key: true } } } },
-          memberships: {
-            where: { membership: { status: 'ACTIVE' } },
-            select: { membershipId: true },
-          },
+          memberships: { select: { membershipId: true, membership: { select: { status: true } } } },
         },
       }),
     );
@@ -128,10 +137,16 @@ export class TeamService {
         name: role.name,
         description: role.description,
         isSystem: role.isSystem,
-        memberCount: role.memberships.length,
+        memberCount: role.memberships.filter((m) => m.membership.status === 'ACTIVE').length,
         permissions: role.permissions.map((p) => p.permission.key).sort(),
         // The caller may hand this role out only if they hold all of its permissions.
         assignable: role.permissions.every((p) => tenant.permissions.has(p.permission.key)),
+        // Custom roles only, never one the caller holds (they could lock themselves out).
+        editable:
+          !role.isSystem &&
+          tenant.permissions.has('roles.manage') &&
+          role.permissions.every((p) => tenant.permissions.has(p.permission.key)) &&
+          !role.memberships.some((m) => m.membershipId === tenant.membershipId),
       }))
       .sort(
         (a, b) =>
@@ -143,7 +158,108 @@ export class TeamService {
         label: group.label,
         permissions: group.keys.map((key) => ({ key, description: PERMISSIONS[key] })),
       })),
+      requires: PERMISSION_REQUIRES,
     };
+  }
+
+  async createRole(tenant: TenantRequestContext, input: RoleInput) {
+    const permissions = this.grantable(tenant, input.permissions);
+    return this.prisma.withContext(this.ctx(tenant), async (tx) => {
+      await this.assertNameFree(tx, tenant, input.name);
+      const role = await tx.role.create({
+        data: {
+          organisationId: tenant.organisationId,
+          key: `custom_${randomBytes(6).toString('hex')}`,
+          name: input.name,
+          description: input.description || null,
+          isSystem: false,
+        },
+        select: { id: true },
+      });
+      await this.setPermissions(tx, role.id, permissions);
+      return role;
+    });
+  }
+
+  async updateRole(tenant: TenantRequestContext, roleId: string, input: RoleInput) {
+    const permissions = this.grantable(tenant, input.permissions);
+    await this.prisma.withContext(this.ctx(tenant), async (tx) => {
+      await this.customRole(tx, tenant, roleId);
+      await this.assertNameFree(tx, tenant, input.name, roleId);
+      await tx.role.update({
+        where: { id: roleId },
+        data: { name: input.name, description: input.description || null },
+      });
+      await tx.rolePermission.deleteMany({ where: { roleId } });
+      await this.setPermissions(tx, roleId, permissions);
+    });
+  }
+
+  async deleteRole(tenant: TenantRequestContext, roleId: string): Promise<void> {
+    await this.prisma.withContext(this.ctx(tenant), async (tx) => {
+      await this.customRole(tx, tenant, roleId);
+      const [members, invites] = await Promise.all([
+        tx.membershipRole.count({ where: { roleId } }),
+        tx.invitation.count({ where: { roleId, acceptedAt: null, revokedAt: null } }),
+      ]);
+      if (members > 0 || invites > 0) {
+        const parts = [
+          members ? `${members} member${members === 1 ? '' : 's'}` : null,
+          invites ? `${invites} open invite${invites === 1 ? '' : 's'}` : null,
+        ].filter(Boolean);
+        throw new ConflictException(`Move ${parts.join(' and ')} to another role first`);
+      }
+      await tx.role.delete({ where: { id: roleId } });
+    });
+  }
+
+  /** Adds what the permissions need, then refuses any the caller does not hold. */
+  private grantable(tenant: TenantRequestContext, keys: PermissionKey[]): PermissionKey[] {
+    const permissions = withRequiredPermissions(keys);
+    const missing = permissions.filter((key) => !tenant.permissions.has(key));
+    if (missing.length > 0) {
+      throw new ForbiddenException(`You cannot grant access you do not have: ${missing.join(', ')}`);
+    }
+    return permissions;
+  }
+
+  /** A custom role of this organisation that the caller may change. */
+  private async customRole(tx: Tx, tenant: TenantRequestContext, roleId: string): Promise<void> {
+    const role = await tx.role.findFirst({
+      where: { id: roleId, organisationId: tenant.organisationId },
+      select: {
+        isSystem: true,
+        permissions: { select: { permission: { select: { key: true } } } },
+        memberships: { where: { membershipId: tenant.membershipId }, select: { membershipId: true } },
+      },
+    });
+    if (!role) throw new NotFoundException('Role not found');
+    if (role.isSystem) {
+      throw new BadRequestException('Built-in roles cannot be changed. Duplicate it to make your own version.');
+    }
+    if (role.memberships.length > 0) {
+      throw new ForbiddenException('You cannot change the role you hold yourself');
+    }
+    if (role.permissions.some((p) => !tenant.permissions.has(p.permission.key))) {
+      throw new ForbiddenException('This role has access you do not have, so you cannot change it');
+    }
+  }
+
+  private async assertNameFree(tx: Tx, tenant: TenantRequestContext, name: string, exceptId?: string) {
+    const clash = await tx.role.findFirst({
+      where: {
+        organisationId: tenant.organisationId,
+        name: { equals: name, mode: 'insensitive' },
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+      select: { id: true },
+    });
+    if (clash) throw new ConflictException(`There is already a role called ${name}`);
+  }
+
+  private async setPermissions(tx: Tx, roleId: string, keys: PermissionKey[]): Promise<void> {
+    const rows = await tx.permission.findMany({ where: { key: { in: keys } }, select: { id: true } });
+    await tx.rolePermission.createMany({ data: rows.map((p) => ({ roleId, permissionId: p.id })) });
   }
 
   async invitations(tenant: TenantRequestContext) {

@@ -95,6 +95,8 @@ function invoiceController(
   direction: Direction,
   view: PermissionKey,
   manage: PermissionKey,
+  /** Posting to the ledger: issuing, voiding and payments. Drafts need only `manage`. */
+  issue: PermissionKey,
 ): Type<unknown> {
   @Controller(`legal-entities/:entityId/${path}`)
   class InvoiceRoutes {
@@ -153,7 +155,7 @@ function invoiceController(
     }
 
     @Post(':invoiceId/issue')
-    @RequirePermissions(manage)
+    @RequirePermissions(issue)
     @HttpCode(HttpStatus.OK)
     issue(
       @CurrentTenant() tenant: TenantRequestContext,
@@ -164,7 +166,7 @@ function invoiceController(
     }
 
     @Post(':invoiceId/void')
-    @RequirePermissions(manage)
+    @RequirePermissions(issue)
     @HttpCode(HttpStatus.OK)
     void(
       @CurrentTenant() tenant: TenantRequestContext,
@@ -176,7 +178,7 @@ function invoiceController(
     }
 
     @Post(':invoiceId/payments')
-    @RequirePermissions(manage)
+    @RequirePermissions(issue)
     recordPayment(
       @CurrentTenant() tenant: TenantRequestContext,
       @Param('entityId', { schema: id }) entityId: string,
@@ -187,7 +189,7 @@ function invoiceController(
     }
 
     @Post(':invoiceId/payments/:paymentId/void')
-    @RequirePermissions(manage)
+    @RequirePermissions(issue)
     @HttpCode(HttpStatus.OK)
     voidPayment(
       @CurrentTenant() tenant: TenantRequestContext,
@@ -209,10 +211,12 @@ export const SalesInvoicesController = invoiceController(
   'SALES',
   'receivables.view',
   'receivables.manage',
+  'receivables.issue',
 );
 export const BillsController = invoiceController(
   'bills',
   'PURCHASE',
   'payables.view',
   'payables.manage',
+  'payables.issue',
 );
