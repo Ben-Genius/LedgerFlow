@@ -24,6 +24,8 @@ interface AuthContextValue {
   me: MeResponse | null;
   signIn: (input: LoginInput) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
+  /** Accepts an invite link, signs in and opens the organisation just joined. */
+  acceptInvitation: (input: { token: string; password: string; fullName?: string }) => Promise<void>;
   signOut: () => Promise<void>;
   reloadMe: () => Promise<void>;
 }
@@ -144,6 +146,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [loadMe],
   );
 
+  const acceptInvitation = useCallback(
+    async (input: { token: string; password: string; fullName?: string }) => {
+      const result = await authApi.acceptInvitation(input);
+      setAccessToken(result.accessToken);
+      try {
+        window.localStorage.setItem("lf.org", result.organisationId);
+      } catch {
+        // Without storage the first organisation opens instead.
+      }
+      try {
+        await loadMe();
+      } catch (error) {
+        setAccessToken(null);
+        throw error;
+      }
+    },
+    [loadMe],
+  );
+
   const signOut = useCallback(async () => {
     try {
       await authApi.logout();
@@ -161,8 +182,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadMe]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, me, signIn, signUp, signOut, reloadMe }),
-    [status, me, signIn, signUp, signOut, reloadMe],
+    () => ({ status, me, signIn, signUp, acceptInvitation, signOut, reloadMe }),
+    [status, me, signIn, signUp, acceptInvitation, signOut, reloadMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,7 +1,9 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -11,7 +13,9 @@ import {
   OnboardingResult,
   OnboardingService,
 } from '../organisations/onboarding.service.js';
-import type { LoginInput, RegisterInput } from './auth.schemas.js';
+import { ruleErrorToHttp } from '../common/db-errors.js';
+import { hashInvitationToken } from '../team/team.service.js';
+import type { AcceptInvitationInput, LoginInput, RegisterInput } from './auth.schemas.js';
 import { PasswordService } from './password.service.js';
 import { TokenService } from './token.service.js';
 
@@ -35,6 +39,22 @@ export interface RegisterResult {
 }
 
 const INVALID_CREDENTIALS = 'Invalid email or password';
+
+const INVITATION_STATE_MESSAGES: Record<string, string> = {
+  revoked: 'This invitation was cancelled. Ask for a new link.',
+  accepted: 'This invitation has already been used. Sign in instead.',
+  expired: 'This invitation has expired. Ask for a new link.',
+};
+
+interface InvitationPreviewRow {
+  organisation_name: string;
+  email: string;
+  full_name: string | null;
+  role_name: string;
+  invited_by_name: string | null;
+  expires_at: Date;
+  state: 'open' | 'revoked' | 'accepted' | 'expired';
+}
 
 @Injectable()
 export class AuthService {
@@ -181,6 +201,117 @@ export class AuthService {
       },
       data: { revokedAt: new Date() },
     });
+  }
+
+  /**
+   * What an invite link offers, for the page shown before accepting. Only the holder of the
+   * link can call this, so saying whether the email already has an account is safe here.
+   */
+  async previewInvitation(token: string) {
+    const invite = await this.findInvitation(token);
+    const account = await this.prisma.user.findUnique({
+      where: { email: invite.email },
+      select: { id: true },
+    });
+    return {
+      organisationName: invite.organisation_name,
+      email: invite.email,
+      fullName: invite.full_name,
+      roleName: invite.role_name,
+      invitedBy: invite.invited_by_name,
+      expiresAt: invite.expires_at,
+      state: invite.state,
+      accountExists: account !== null,
+    };
+  }
+
+  /**
+   * Accepts an invite link and signs the person in. An existing account confirms with its
+   * password; a new email creates the account in the same transaction as the membership, so a
+   * failed acceptance leaves no half-made user behind.
+   */
+  async acceptInvitation(
+    input: AcceptInvitationInput,
+    client: ClientInfo,
+  ): Promise<{ tokens: IssuedTokens; organisationId: string }> {
+    const invite = await this.findInvitation(input.token);
+    if (invite.state !== 'open') {
+      throw new BadRequestException(INVITATION_STATE_MESSAGES[invite.state]);
+    }
+
+    const existing = await this.prisma.user.findUnique({
+      where: { email: invite.email },
+      select: { id: true, passwordHash: true, status: true },
+    });
+
+    let userId: string;
+    let newUser: { passwordHash: string; fullName: string } | null = null;
+    if (existing) {
+      const valid = existing.passwordHash
+        ? await this.passwords.verify(existing.passwordHash, input.password)
+        : await this.passwords.verifyAgainstDummy(input.password);
+      if (!valid || existing.status !== 'ACTIVE') {
+        throw new UnauthorizedException(`Incorrect password for ${invite.email}`);
+      }
+      userId = existing.id;
+    } else {
+      if (input.password.length < 10) {
+        throw new BadRequestException('Password must be at least 10 characters');
+      }
+      const fullName = input.fullName ?? invite.full_name;
+      if (!fullName || fullName.trim().length < 2) {
+        throw new BadRequestException('Enter your full name');
+      }
+      userId = randomUUID();
+      newUser = { passwordHash: await this.passwords.hash(input.password), fullName: fullName.trim() };
+    }
+
+    let organisationId: string;
+    try {
+      organisationId = await this.prisma.withContext({ userId }, async (tx) => {
+        if (newUser) {
+          await tx.user.create({
+            data: {
+              id: userId,
+              email: invite.email,
+              fullName: newUser.fullName,
+              passwordHash: newUser.passwordHash,
+              // Opening the link proves the person controls this inbox or chat.
+              emailVerifiedAt: new Date(),
+            },
+          });
+        }
+        const [row] = await tx.$queryRaw<{ organisation_id: string }[]>`
+          SELECT app.accept_invitation(${hashInvitationToken(input.token)})::text AS organisation_id
+        `;
+        return row.organisation_id;
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw this.emailTaken();
+      }
+      throw ruleErrorToHttp(error);
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { lastLoginAt: new Date() },
+    });
+    const tokens = await this.startSession(userId, client);
+    this.logger.log(`User ${userId} joined organisation ${organisationId} by invitation`);
+    return { tokens, organisationId };
+  }
+
+  private async findInvitation(token: string): Promise<InvitationPreviewRow> {
+    const rows = await this.prisma.$queryRaw<InvitationPreviewRow[]>`
+      SELECT * FROM app.invitation_preview(${hashInvitationToken(token)})
+    `;
+    const invite = rows[0];
+    if (!invite) throw new NotFoundException('This invitation link is not valid');
+    return invite;
   }
 
   /** The signed-in user and every organisation and company they can open. */

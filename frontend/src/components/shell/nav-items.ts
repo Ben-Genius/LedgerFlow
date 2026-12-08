@@ -13,6 +13,7 @@ import {
   Settings,
   TrendingUp,
   Users,
+  UsersRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -70,6 +71,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Workspace",
     items: [
+      { label: "Team & roles", href: "/team", icon: UsersRound, permission: "users.view" },
       { label: "Audit log", href: "/audit", icon: ScrollText, permission: "audit.view" },
       { label: "Settings", href: "/settings", icon: Settings },
     ],

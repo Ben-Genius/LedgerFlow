@@ -111,3 +111,31 @@ export const SYSTEM_ROLES: readonly SystemRoleDefinition[] = [
 ];
 
 export const OWNER_ROLE_KEY = 'owner';
+
+/** How the Team & roles screen groups permissions. Every permission is in exactly one group. */
+export const PERMISSION_GROUPS: readonly { label: string; keys: readonly PermissionKey[] }[] = [
+  {
+    label: 'Administration',
+    keys: ['organisation.manage', 'entities.manage', 'users.view', 'users.invite', 'users.manage', 'roles.manage', 'audit.view'],
+  },
+  {
+    label: 'Money',
+    keys: ['accounts.view', 'accounts.manage', 'transactions.view', 'transactions.create', 'transactions.approve', 'transactions.post'],
+  },
+  {
+    label: 'Accounting',
+    keys: ['accounting.view', 'accounting.manage', 'journals.post', 'periods.close'],
+  },
+  {
+    label: 'Sales and purchases',
+    keys: ['receivables.view', 'receivables.manage', 'payables.view', 'payables.manage', 'payments.request', 'payments.approve', 'procurement.manage'],
+  },
+  {
+    label: 'Projects and budgets',
+    keys: ['projects.view', 'projects.manage', 'budgets.manage'],
+  },
+  {
+    label: 'Data and reports',
+    keys: ['reports.view', 'imports.manage', 'reconciliation.manage', 'documents.view', 'documents.manage'],
+  },
+];

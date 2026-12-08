@@ -29,6 +29,14 @@ import type {
   RegisterResponse,
   Transaction,
   TrialBalance,
+  AcceptInvitationResponse,
+  InvitationPreview,
+  InviteInput,
+  InviteResult,
+  TeamInvitation,
+  TeamMember,
+  TeamRolesResponse,
+  UpdateMemberInput,
 } from "./types";
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
@@ -40,7 +48,26 @@ export const authApi = {
     api<RegisterResponse>("/auth/register", { method: "POST", json: input }),
   logout: () => api<void>("/auth/logout", { method: "POST" }),
   me: () => api<MeResponse>("/auth/me"),
+  previewInvitation: (token: string) =>
+    api<InvitationPreview>("/auth/invitations/preview", { method: "POST", json: { token } }),
+  acceptInvitation: (input: { token: string; password: string; fullName?: string }) =>
+    api<AcceptInvitationResponse>("/auth/invitations/accept", { method: "POST", json: input }),
 };
+
+// ── Team & roles ─────────────────────────────────────────────────────────────
+
+export const teamApi = {
+  invite: (org: string, input: InviteInput) =>
+    api<InviteResult>("/team/invitations", { method: "POST", json: input, organisationId: org }),
+  renew: (org: string, id: string) =>
+    api<InviteResult>(`/team/invitations/${id}/renew`, { method: "POST", organisationId: org }),
+  revoke: (org: string, id: string) =>
+    api<void>(`/team/invitations/${id}`, { method: "DELETE", organisationId: org }),
+  updateMember: (org: string, id: string, input: UpdateMemberInput) =>
+    api<void>(`/team/members/${id}`, { method: "PATCH", json: input, organisationId: org }),
+};
+
+export type { TeamInvitation, TeamMember, TeamRolesResponse };
 
 // ── Legal entities ───────────────────────────────────────────────────────────
 

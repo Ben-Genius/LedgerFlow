@@ -550,3 +550,89 @@ export interface CreateProjectInput {
   contractValue?: string | null;
   budgetCost?: string | null;
 }
+
+// ── Team & roles ─────────────────────────────────────────────────────────────
+
+export interface RoleRef {
+  id: string;
+  key: string;
+  name: string;
+}
+
+export interface TeamMember {
+  id: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  status: "ACTIVE" | "SUSPENDED";
+  role: RoleRef | null;
+  allEntities: boolean;
+  legalEntities: { id: string; name: string }[];
+  joinedAt: string;
+  invitedBy: string | null;
+  lastActiveAt: string | null;
+  isYou: boolean;
+}
+
+export interface TeamRole extends RoleRef {
+  description: string | null;
+  isSystem: boolean;
+  memberCount: number;
+  permissions: string[];
+  /** You hold every permission of this role, so you may give it to others. */
+  assignable: boolean;
+}
+
+export interface TeamRolesResponse {
+  roles: TeamRole[];
+  groups: { label: string; permissions: { key: string; description: string }[] }[];
+}
+
+export interface TeamInvitation {
+  id: string;
+  email: string;
+  fullName: string | null;
+  role: RoleRef;
+  allEntities: boolean;
+  legalEntities: { id: string; name: string }[];
+  invitedBy: string | null;
+  createdAt: string;
+  expiresAt: string;
+  expired: boolean;
+}
+
+export interface InviteInput {
+  email: string;
+  fullName?: string;
+  roleId: string;
+  allEntities: boolean;
+  legalEntityIds: string[];
+}
+
+export interface InviteResult {
+  invitation: { id: string; email: string; expiresAt: string; role: { id: string; name: string } };
+  /** Shown once: only a hash is stored. */
+  token: string;
+}
+
+export interface UpdateMemberInput {
+  roleId?: string;
+  allEntities?: boolean;
+  legalEntityIds?: string[];
+  status?: "ACTIVE" | "SUSPENDED";
+}
+
+export interface InvitationPreview {
+  organisationName: string;
+  email: string;
+  fullName: string | null;
+  roleName: string;
+  invitedBy: string | null;
+  expiresAt: string;
+  state: "open" | "revoked" | "accepted" | "expired";
+  accountExists: boolean;
+}
+
+export interface AcceptInvitationResponse extends AuthTokens {
+  organisationId: string;
+}

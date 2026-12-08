@@ -68,6 +68,7 @@ export async function deleteOrganisations(
     await tx.financialAccount.deleteMany({ where: inOrg });
     await tx.project.deleteMany({ where: inOrg });
     await tx.contact.deleteMany({ where: inOrg });
+    await tx.invitation.deleteMany({ where: inOrg });
     await tx.membership.deleteMany({
       where: { OR: [inOrg, { userId: { in: userIds } }] },
     });

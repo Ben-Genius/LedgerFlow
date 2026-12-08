@@ -8,6 +8,7 @@ import { AppService } from './app.service.js';
 import { BankingModule } from './banking/banking.module.js';
 import { InvoicingModule } from './invoicing/invoicing.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
+import { TeamModule } from './team/team.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
@@ -26,6 +27,7 @@ import { TenantGuard } from './tenancy/tenant.guard.js';
     BankingModule,
     InvoicingModule,
     ProjectsModule,
+    TeamModule,
     AuditModule,
   ],
   controllers: [AppController],

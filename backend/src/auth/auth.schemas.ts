@@ -31,3 +31,17 @@ export const loginSchema = z.object({
 
 export type RegisterInput = z.output<typeof registerSchema>;
 export type LoginInput = z.output<typeof loginSchema>;
+
+const inviteToken = z.string().trim().min(20, 'This invitation link is not valid').max(200);
+
+export const invitationPreviewSchema = z.object({ token: inviteToken });
+
+export const acceptInvitationSchema = z.object({
+  token: inviteToken,
+  password: z.string().min(1, 'Enter a password').max(128, 'Password must be at most 128 characters'),
+  /** Needed only when the invited email has no LedgerFlow account yet. */
+  fullName: name('Full name').optional(),
+});
+
+export type InvitationPreviewInput = z.output<typeof invitationPreviewSchema>;
+export type AcceptInvitationInput = z.output<typeof acceptInvitationSchema>;

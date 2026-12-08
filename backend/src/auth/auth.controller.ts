@@ -13,6 +13,10 @@ import type { CookieOptions, Request, Response } from 'express';
 import { env } from '../config/env.js';
 import { type AuthContext, CurrentAuth, Public } from './auth.decorators.js';
 import {
+  type AcceptInvitationInput,
+  acceptInvitationSchema,
+  type InvitationPreviewInput,
+  invitationPreviewSchema,
   type LoginInput,
   loginSchema,
   type RegisterInput,
@@ -78,6 +82,29 @@ export class AuthController {
     const tokens = await this.auth.login(body, clientInfo(req));
     this.setRefreshCookie(res, tokens);
     return this.publicTokens(tokens);
+  }
+
+  /** The token travels in the body, never the URL, so it stays out of access logs. */
+  @Public()
+  @Throttle(CREDENTIAL_LIMIT)
+  @Post('invitations/preview')
+  @HttpCode(HttpStatus.OK)
+  previewInvitation(@Body({ schema: invitationPreviewSchema }) body: InvitationPreviewInput) {
+    return this.auth.previewInvitation(body.token);
+  }
+
+  @Public()
+  @Throttle(CREDENTIAL_LIMIT)
+  @Post('invitations/accept')
+  @HttpCode(HttpStatus.OK)
+  async acceptInvitation(
+    @Body({ schema: acceptInvitationSchema }) body: AcceptInvitationInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.auth.acceptInvitation(body, clientInfo(req));
+    this.setRefreshCookie(res, result.tokens);
+    return { ...this.publicTokens(result.tokens), organisationId: result.organisationId };
   }
 
   @Public()
