@@ -15,7 +15,7 @@ export class AppController {
 
   /**
    * Liveness only: answers from the process and never queries the database, so the
-   * keep-awake ping (.github/workflows/keep-awake.yml) keeps the API warm without stopping
+   * keep-awake ping (cron-job.org, see DEPLOY.md) keeps the API warm without stopping
    * Neon from scaling its compute to zero.
    */
   @Public()

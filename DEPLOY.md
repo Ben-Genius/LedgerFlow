@@ -59,12 +59,21 @@ browser ──► https://<app>.vercel.app ──/api/*──► https://ledgerf
 ## 4. Keep the free API awake (optional)
 
 The free Render plan sleeps after about 15 minutes without traffic; the next request then waits
-up to a minute. `.github/workflows/keep-awake.yml` pings `/health` every 10 minutes, 06:00–21:59
-Ghana time. `/health` never touches the database, so Neon can still scale to zero.
+up to a minute. A free cron-job.org job pings `/health` during Ghana working hours. `/health`
+never touches the database, so Neon can still scale to zero.
 
-GitHub repo → Settings → Secrets and variables → Actions → **Variables** →
-`KEEP_AWAKE_URL` = `https://<your-service>.onrender.com/health`. Run it once from the Actions tab
-to check. On a paid Render plan the service never sleeps: delete the workflow.
+1. cron-job.org → **Create cronjob** → **Import from cURL**, paste:
+
+   ```text
+   */10 6-21 * * * curl https://<your-service>.onrender.com/health
+   ```
+
+2. Time zone: **Africa/Accra** (same as UTC). Request timeout: the highest allowed; a wake-up
+   can take a minute, and a timed-out ping still wakes the API.
+3. Save, then run it once: the response should be `{"status":"ok",...}`.
+
+Overnight (22:00–05:59) the API sleeps, which keeps it well inside Render's free monthly hours.
+On a paid Render plan the service never sleeps: delete the job.
 
 ## Environment variables at a glance
 
@@ -79,7 +88,6 @@ to check. On a paid Render plan the service never sleeps: delete the workflow.
 | `NODE_ENV`, `NODE_VERSION` | Render | set by `render.yaml` |
 | `API_PROXY_TARGET` | Vercel | Render address |
 | `NEXT_PUBLIC_API_URL` | Vercel | `/api` |
-| `KEEP_AWAKE_URL` | GitHub Actions variable | Render address + `/health` |
 
 ## Notes
 
