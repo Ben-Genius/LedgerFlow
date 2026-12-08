@@ -12,10 +12,10 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CONTROL =
-  "w-full rounded-[var(--radius-control)] border border-line-strong bg-surface text-foreground placeholder:text-faint transition-[border-color,box-shadow] duration-150 hover:border-faint/70 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15 disabled:bg-surface-2 disabled:text-muted";
+  "w-full rounded-[var(--radius-field)] border border-line-strong bg-surface text-foreground placeholder:text-faint transition-[border-color,box-shadow] duration-150 hover:border-faint/70 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15 disabled:bg-surface-2 disabled:text-muted";
 
 /** The text-input look, for inputs that need custom markup inside a <Field>. */
-export const controlClass = `${CONTROL} h-9.5 text-sm`;
+export const controlClass = `${CONTROL} h-10.5 text-sm`;
 export const inputClass = `${controlClass} px-3`;
 
 export interface FieldProps {
@@ -66,7 +66,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         ref={ref}
         id={inputId}
         aria-invalid={Boolean(error) || undefined}
-        className={cn(CONTROL, "h-9.5 px-3 text-sm", error && "border-danger focus:border-danger focus:ring-danger/15", className)}
+        className={cn(CONTROL, "h-10.5 px-3.5 text-sm", error && "border-danger focus:border-danger focus:ring-danger/15", className)}
         {...props}
       />
     </Field>
@@ -90,7 +90,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
         ref={ref}
         id={inputId}
         aria-invalid={Boolean(error) || undefined}
-        className={cn(CONTROL, "min-h-20 px-3 py-2 text-sm leading-5", error && "border-danger focus:border-danger focus:ring-danger/15", className)}
+        className={cn(CONTROL, "min-h-20 px-3.5 py-2.5 text-sm leading-5", error && "border-danger focus:border-danger focus:ring-danger/15", className)}
         {...props}
       />
     </Field>
@@ -118,7 +118,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
           aria-invalid={Boolean(error) || undefined}
           className={cn(
             CONTROL,
-            "h-9.5 appearance-none py-0 pl-3 pr-9 text-sm",
+            "h-10.5 appearance-none py-0 pl-3.5 pr-9 text-sm",
             error && "border-danger focus:border-danger focus:ring-danger/15",
             className,
           )}
@@ -144,7 +144,7 @@ export function Checkbox({
       <input
         id={props.id ?? id}
         type="checkbox"
-        className="mt-0.5 size-4 shrink-0 rounded-[5px] border border-line-strong accent-[var(--primary)]"
+        className="mt-0.5 size-4 shrink-0 rounded-md border border-line-strong accent-[var(--primary)]"
         {...props}
       />
       <span className="text-sm leading-5">

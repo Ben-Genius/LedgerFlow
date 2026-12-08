@@ -29,15 +29,15 @@ export function PageHeader({
     <div className={cn("flex flex-wrap items-end justify-between gap-4", className)}>
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="mb-1 text-[11.5px] font-medium uppercase tracking-[0.09em] text-faint">
+          <p className="mb-1.5 text-[13px] font-medium text-muted">
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="font-serif text-[26px] font-semibold leading-tight sm:text-[30px]">
+        <h1 className="font-display text-[30px] font-medium leading-[1.08] tracking-[-0.035em] sm:text-[40px]">
           {title}
         </h1>
         {description ? (
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">{description}</p>
+          <p className="mt-2 max-w-2xl text-[14.5px] leading-6 text-muted">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -61,11 +61,11 @@ export function EmptyState({
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
       {icon ? (
-        <div className="mb-4 flex size-11 items-center justify-center rounded-[4px] border border-line bg-surface-2 text-muted">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
           {icon}
         </div>
       ) : null}
-      <h3 className="text-[15px] font-semibold">{title}</h3>
+      <h3 className="text-[16px] font-medium tracking-[-0.01em]">{title}</h3>
       {description ? (
         <p className="mt-1.5 max-w-sm text-[13px] leading-5 text-muted">{description}</p>
       ) : null}
@@ -88,7 +88,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("skeleton rounded-[4px]", className)} />;
+  return <div className={cn("skeleton rounded-md", className)} />;
 }
 
 export function Avatar({
@@ -104,9 +104,9 @@ export function Avatar({
     <span
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full bg-primary-soft font-medium text-primary ring-1 ring-inset ring-primary/15",
-        size === "sm" && "size-7 text-[11px]",
-        size === "md" && "size-8.5 text-[12px]",
-        size === "lg" && "size-10 text-[13px]",
+        size === "sm" && "size-8 text-[11px]",
+        size === "md" && "size-10 text-[12.5px]",
+        size === "lg" && "size-12 text-[14px]",
         className,
       )}
       title={name}
@@ -161,7 +161,7 @@ export function MoneyDisplay({
   return (
     <span className={cn("money inline-flex items-baseline gap-1", className)}>
       <span className={cn("text-muted", symbolClassName)}>{parts.symbol}</span>
-      <span className={cn("font-serif", parts.negative && "text-danger", amountClassName)}>
+      <span className={cn("font-display tracking-[-0.035em]", parts.negative && "text-danger", amountClassName)}>
         {parts.negative ? "−" : ""}
         {parts.amount}
       </span>
@@ -182,12 +182,12 @@ export function SearchInput({
 }) {
   return (
     <div className={cn("relative", className)}>
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-faint" />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint" />
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface pl-8.5 pr-3 text-sm text-foreground placeholder:text-faint transition-colors focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+        className="h-10 w-full rounded-md border border-line bg-surface pl-10 pr-4 text-sm text-foreground placeholder:text-faint transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15"
       />
     </div>
   );
@@ -211,7 +211,7 @@ export function Tabs({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-1 overflow-x-auto", className)} role="tablist">
+    <div className={cn("flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-md border border-[color:var(--card-border)] bg-surface p-1 shadow-[var(--shadow-card)]", className)} role="tablist">
       {items.map((item) => {
         const active = item.value === value;
         return (
@@ -221,15 +221,15 @@ export function Tabs({
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cn(
-              "relative flex shrink-0 items-center gap-1.5 rounded-[4px] px-2.5 py-1.5 text-[13px] font-medium transition-colors",
+              "relative flex h-8.5 shrink-0 items-center gap-1.5 rounded-md px-4 text-[13px] font-medium transition-colors",
               active
-                ? "bg-surface text-foreground shadow-[0_1px_2px_rgba(13,21,38,0.08)] ring-1 ring-line"
+                ? "bg-foreground text-background"
                 : "text-muted hover:bg-surface-2 hover:text-foreground",
             )}
           >
             {item.label}
             {item.count !== undefined ? (
-              <span className={cn("text-[11px] tabular-nums", active ? "text-faint" : "text-faint/80")}>
+              <span className={cn("text-[11px] tabular-nums", active ? "opacity-60" : "text-faint")}>
                 {item.count}
               </span>
             ) : null}
@@ -285,7 +285,7 @@ export function Menu({
         <MenuContext.Provider value={{ close: () => setOpen(false) }}>
           <div
             className={cn(
-              "animate-pop absolute z-50 mt-1.5 min-w-52 overflow-hidden rounded-[4px] border border-line bg-elevated p-1 shadow-pop",
+              "animate-pop absolute z-50 mt-2 min-w-52 overflow-hidden rounded-md border border-line bg-elevated p-1.5 shadow-pop",
               align === "right" ? "right-0" : "left-0",
               panelClassName,
             )}
@@ -323,7 +323,7 @@ export function MenuItem({
         menu?.close();
       }}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-1.5 text-left text-[13px] transition-colors disabled:pointer-events-none disabled:opacity-50",
+        "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] transition-colors disabled:pointer-events-none disabled:opacity-50",
         danger
           ? "text-danger hover:bg-danger-soft"
           : "text-foreground hover:bg-surface-2",
@@ -338,7 +338,7 @@ export function MenuItem({
 
 export function MenuLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.07em] text-faint">
+    <p className="px-3 pb-1 pt-2 text-[12px] font-medium text-faint">
       {children}
     </p>
   );

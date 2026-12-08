@@ -208,7 +208,7 @@ export default function AccountsPage() {
                     <CardBody className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex size-9 items-center justify-center rounded-[4px] bg-surface-2 text-muted ring-1 ring-inset ring-line">
+                          <span className="flex size-9 items-center justify-center rounded-md bg-surface-2 text-muted ring-1 ring-inset ring-line">
                             <Icon className="size-4" />
                           </span>
                           <div>
@@ -222,7 +222,7 @@ export default function AccountsPage() {
                         {canManage ? (
                           <Menu
                             trigger={
-                              <button className="rounded-[4px] p-1 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Account actions">
+                              <button className="rounded-md p-1 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Account actions">
                                 <MoreHorizontal className="size-4" />
                               </button>
                             }

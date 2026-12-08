@@ -2,74 +2,76 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ── Light theme: paper white, navy ink, ledger blue ─────────────────── */
+/* ── Light theme: soft grey canvas, white cards, ink pills, one violet accent ── */
 :root {
-  --background: #f6f6f3;
+  --background: #eceef1;
   --surface: #ffffff;
   --surface-2: #f4f5f7;
   --elevated: #ffffff;
-  --foreground: #14213d;
-  --muted: #4a5570;
-  --faint: #7f889c;
-  --line: #e0e4eb;
-  --line-strong: #c5ccd8;
-  --primary: #1d4fae;
-  --primary-hover: #173f8c;
-  --primary-soft: #e9effa;
+  --foreground: #101114;
+  --muted: #5b606b;
+  --faint: #8b909a;
+  --line: #e8eaee;
+  --line-strong: #d9dce2;
+  /* Violet: links, focus, active nav, the income series */
+  --primary: #6e47ff;
+  --primary-hover: #5b35f0;
+  --primary-soft: #efebff;
   --primary-foreground: #ffffff;
-  --accent: #b07d24;
-  --accent-soft: #f6edd9;
-  --danger: #b3261e;
-  --danger-soft: #fbe9e7;
-  --warning: #a05f12;
-  --warning-soft: #fbf0df;
-  --success: #1b7a4b;
-  --success-soft: #e4f3ea;
-  --info: #0e7490;
-  --info-soft: #e2f4f8;
-  --ring: #1d4fae;
-  --shadow-card: none;
-  --shadow-pop: 0 10px 28px -10px rgba(20, 33, 61, 0.28), 0 1px 3px rgba(20, 33, 61, 0.08);
-  --grid-line: transparent;
-  /* Top bar: solid navy, the one strong colour block */
-  --chrome: #15305f;
-  --chrome-2: #1d3d74;
-  --chrome-foreground: #ffffff;
-  --chrome-muted: #b6c4de;
+  /* Coral: the money-out series and warm highlights */
+  --accent: #e0491c;
+  --accent-soft: #fdece6;
+  --danger: #d1281c;
+  --danger-soft: #fdeceb;
+  --warning: #a8600a;
+  --warning-soft: #fdf3e2;
+  --success: #12804c;
+  --success-soft: #e3f6ec;
+  --info: #0b7493;
+  --info-soft: #e2f3f8;
+  --ring: #6e47ff;
+  /* Always-dark panels (auth aside, hero tiles) in both themes */
+  --ink: #101114;
+  --ink-2: #1d1e23;
+  --ink-foreground: #ffffff;
+  --ink-muted: #a4a7b0;
+  --card-border: transparent;
+  --shadow-card: 0 1px 2px rgba(16, 17, 20, 0.04);
+  --shadow-pop: 0 18px 40px -14px rgba(16, 17, 20, 0.22), 0 2px 6px rgba(16, 17, 20, 0.06);
 }
 
 .dark {
-  --background: #0a0f1a;
-  --surface: #0f1625;
-  --surface-2: #131c2e;
-  --elevated: #172236;
-  --foreground: #e6ebf4;
-  --muted: #a0aabd;
-  --faint: #6f7a8f;
-  --line: #1e2940;
-  --line-strong: #2c3953;
-  --primary: #7aa2f0;
-  --primary-hover: #98b8f5;
-  --primary-soft: #15244a;
-  --primary-foreground: #071022;
-  --accent: #e0b45c;
-  --accent-soft: #2a2314;
-  --danger: #f08a82;
-  --danger-soft: #2a1513;
-  --warning: #e7b25f;
-  --warning-soft: #2a2012;
-  --success: #6bd9a7;
-  --success-soft: #10251a;
-  --info: #67c3d9;
-  --info-soft: #0f2530;
-  --ring: #7aa2f0;
+  --background: #0b0b0e;
+  --surface: #141418;
+  --surface-2: #1b1b21;
+  --elevated: #1f1f26;
+  --foreground: #f2f2f5;
+  --muted: #a4a5b2;
+  --faint: #70717e;
+  --line: #24242c;
+  --line-strong: #33333d;
+  --primary: #9b82ff;
+  --primary-hover: #b19dff;
+  --primary-soft: #231d40;
+  --primary-foreground: #0b0b0e;
+  --accent: #ff7b57;
+  --accent-soft: #33190f;
+  --danger: #ff7d73;
+  --danger-soft: #331412;
+  --warning: #f0b35c;
+  --warning-soft: #2e2210;
+  --success: #4fd497;
+  --success-soft: #0f2a1d;
+  --info: #5fc6e0;
+  --info-soft: #0f2630;
+  --ring: #9b82ff;
+  --ink: #1c1c22;
+  --ink-2: #26262e;
+  --ink-foreground: #f2f2f5;
+  --ink-muted: #9a9ba8;
+  --card-border: #22222a;
   --shadow-card: none;
-  --shadow-pop: 0 14px 36px -12px rgba(0, 0, 0, 0.8);
-  --grid-line: transparent;
-  --chrome: #0d1830;
-  --chrome-2: #15244a;
-  --chrome-foreground: #e6ebf4;
-  --chrome-muted: #93a3c2;
+  --shadow-pop: 0 18px 44px -12px rgba(0, 0, 0, 0.75);
 }
 
 @theme inline {
@@ -97,20 +99,21 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-ring: var(--ring);
-  --color-chrome: var(--chrome);
-  --color-chrome-2: var(--chrome-2);
-  --color-chrome-foreground: var(--chrome-foreground);
-  --color-chrome-muted: var(--chrome-muted);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
 
-  --font-sans: var(--font-plex-sans), -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-dm-sans), -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-display: var(--font-dm-sans), -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", monospace;
 
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
 
-  --radius-card: 4px;
-  --radius-control: 3px;
+  --radius-card: 6px;
+  --radius-control: 6px;
+  --radius-field: 6px;
 }
 
 @layer base {
@@ -159,7 +162,7 @@
   }
   *::-webkit-scrollbar-thumb {
     background: color-mix(in oklab, var(--faint) 35%, transparent);
-    border-radius: 2px;
+    border-radius: 999px;
     border: 2px solid transparent;
     background-clip: content-box;
   }

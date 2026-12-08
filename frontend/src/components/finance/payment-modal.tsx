@@ -107,7 +107,7 @@ export function PaymentModal({
     >
       <form id="payment-form" onSubmit={submit} className="space-y-3.5">
         {error ? (
-          <div className="rounded-[4px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
         <div className="grid gap-3.5 sm:grid-cols-2">
           <Field label="Amount" htmlFor="pay-amount" required>

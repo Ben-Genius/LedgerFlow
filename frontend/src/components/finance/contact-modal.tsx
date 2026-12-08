@@ -121,7 +121,7 @@ export function ContactModal({
     >
       <form id="contact-form" onSubmit={submit} className="space-y-3.5">
         {error ? (
-          <div className="rounded-[4px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
         <Field label="Name" htmlFor="contact-name" required>
           <input
@@ -185,7 +185,7 @@ export function ContactModal({
             className="w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
           />
         </Field>
-        <div className="flex flex-wrap gap-4 rounded-[4px] border border-line bg-surface-2/60 px-3.5 py-2.5">
+        <div className="flex flex-wrap gap-4 rounded-md border border-line bg-surface-2/60 px-3.5 py-2.5">
           <label className="flex cursor-pointer items-center gap-2 text-[12.5px]">
             <input
               type="checkbox"

@@ -61,7 +61,7 @@ function StatCard({
   return (
     <Card>
       <CardBody className="flex items-center gap-3 py-3.5">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-[4px] bg-surface-2 text-muted ring-1 ring-inset ring-line">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-2 text-muted ring-1 ring-inset ring-line">
           {icon}
         </span>
         <div className="min-w-0">
@@ -231,7 +231,7 @@ export default function ReportsPage() {
                 type="date"
                 value={asOf}
                 onChange={(event) => setAsOf(event.target.value)}
-                className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+                className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
               />
               <label className="ml-1 flex cursor-pointer items-center gap-1.5">
                 <input
@@ -251,14 +251,14 @@ export default function ReportsPage() {
                 type="date"
                 value={from}
                 onChange={(event) => setFrom(event.target.value)}
-                className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+                className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
               />
               <span className="text-faint">to</span>
               <input
                 type="date"
                 value={to}
                 onChange={(event) => setTo(event.target.value)}
-                className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+                className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
               />
             </>
           )}

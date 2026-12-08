@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   AlertCircle,
   ArrowDownLeft,
+  ArrowDownRight,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
@@ -12,10 +14,8 @@ import {
   CheckCircle2,
   ChevronRight,
   FileText,
-  Landmark,
   Plus,
   ReceiptText,
-  TrendingUp,
   Wallet,
 } from "lucide-react";
 import { useOrg } from "@/lib/providers/org-provider";
@@ -179,24 +179,54 @@ export default function DashboardPage() {
 
   const loading = accounts.isLoading && !accounts.data;
   const firstName = me?.user.fullName.split(/\s+/)[0] ?? "there";
+  const lastMonth = series[series.length - 2] ?? null;
+  const attention = [
+    {
+      label: "Overdue invoices",
+      value: receivables.overdue,
+      icon: FileText,
+      href: "/sales/invoices",
+      show: can("receivables.view"),
+    },
+    {
+      label: "Overdue bills",
+      value: payables.overdue,
+      icon: ReceiptText,
+      href: "/purchases/bills",
+      show: can("payables.view"),
+    },
+    {
+      label: "Draft journals",
+      value: drafts.data?.total ?? 0,
+      icon: BookOpen,
+      href: "/accounting/journals",
+      show: can("accounting.view"),
+    },
+    {
+      label: periodNeedsClose ? "Period to close" : "Periods to close",
+      value: periodNeedsClose ? 1 : 0,
+      icon: CalendarRange,
+      href: "/accounting/periods",
+      show: can("accounting.view"),
+    },
+  ].filter((item) => item.show);
 
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow={formatDate(today, "long")}
-        title={`Good to see you, ${firstName}`}
-        description="A clear view of cash, work to close, and the health of your books."
+        title={`Welcome back, ${firstName}`}
         actions={
           <>
             {can("transactions.create") ? (
               <Button variant="secondary" onClick={() => router.push("/transactions?new=1")}>
-                <Plus className="size-3.5" />
+                <Plus className="size-4" />
                 Record transaction
               </Button>
             ) : null}
             {can("receivables.manage") ? (
               <Button variant="primary" onClick={() => router.push("/sales/invoices?new=1")}>
-                <FileText className="size-3.5" />
+                <FileText className="size-4" />
                 New invoice
               </Button>
             ) : null}
@@ -208,196 +238,150 @@ export default function DashboardPage() {
 
       {loading ? (
         <div className="grid gap-4 lg:grid-cols-12">
-          <Skeleton className="h-60 lg:col-span-5" />
-          <Skeleton className="h-60 lg:col-span-4" />
-          <Skeleton className="h-60 lg:col-span-3" />
-          <Skeleton className="h-80 lg:col-span-8" />
-          <Skeleton className="h-80 lg:col-span-4" />
+          <Skeleton className="h-72 rounded-md lg:col-span-5" />
+          <Skeleton className="h-72 rounded-md lg:col-span-7" />
+          <Skeleton className="h-96 rounded-md lg:col-span-8" />
+          <Skeleton className="h-96 rounded-md lg:col-span-4" />
         </div>
       ) : (
         <>
           <div className="grid gap-4 lg:grid-cols-12">
-            {/* Cash position */}
-            <Card className="relative overflow-hidden lg:col-span-5">
-              <CardBody className="relative">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-faint">
-                      Cash across accounts
-                    </p>
-                    <MoneyDisplay
-                      value={cash.total}
-                      currency={currency}
-                      className="mt-2"
-                      symbolClassName="text-[17px] font-medium"
-                      amountClassName="text-[34px] font-semibold tracking-[-0.03em]"
-                    />
-                  </div>
-                  <span className="flex size-9 items-center justify-center rounded-[4px] border border-line bg-surface text-primary shadow-sm">
-                    <Landmark className="size-4" />
-                  </span>
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
-                  <Badge tone={thisMonth.net >= 0 ? "success" : "danger"} dot>
-                    {thisMonth.net >= 0 ? "Net in" : "Net out"} {formatMoney(Math.abs(thisMonth.net), currency)}
-                  </Badge>
-                  <span className="text-faint">this month</span>
-                </div>
-                <div className="mt-4 space-y-1.5 border-t border-line pt-3">
-                  {cash.rows.slice(0, 3).map((account) => (
-                    <Link
-                      key={account.id}
-                      href="/accounts"
-                      className="flex items-center justify-between gap-3 rounded-[4px] px-1 py-1 text-[12.5px] transition-colors hover:bg-surface-2"
-                    >
-                      <span className="min-w-0 truncate text-muted">
-                        {account.name}
-                        <span className="ml-2 text-[10.5px] uppercase tracking-wider text-faint">
-                          {account.kind.replace("_", " ")}
-                        </span>
-                      </span>
-                      <span className="money shrink-0 text-foreground">{formatMoney(account.balance, currency)}</span>
-                    </Link>
-                  ))}
-                  {cash.rows.length === 0 ? (
-                    <p className="py-1 text-[12px] text-muted">No bank, cash or MoMo accounts yet.</p>
-                  ) : null}
-                </div>
-              </CardBody>
-            </Card>
-
-            {/* Money in / out */}
-            <Card className="lg:col-span-4">
-              <CardHeader title="Money in & out" description="Posted transactions this month" />
-              <CardBody className="space-y-4 pt-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-9 items-center justify-center rounded-full bg-success-soft text-success">
-                    <ArrowDownLeft className="size-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11.5px] text-faint">Money in</p>
-                    <p className="money text-[19px] font-semibold tracking-[-0.02em]">
-                      {formatMoney(thisMonth.income, currency)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent">
-                    <ArrowUpRight className="size-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11.5px] text-faint">Money out</p>
-                    <p className="money text-[19px] font-semibold tracking-[-0.02em]">
-                      {formatMoney(thisMonth.expense, currency)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between rounded-[4px] bg-surface-2 px-3 py-2 text-[12px]">
-                  <span className="text-muted">Net movement</span>
-                  <span className={cn("money font-medium", thisMonth.net >= 0 ? "text-success" : "text-danger")}>
-                    {formatMoney(thisMonth.net, currency)}
-                  </span>
-                </div>
-              </CardBody>
-            </Card>
-
-            {/* Work queue */}
-            <Card className="lg:col-span-3">
-              <CardHeader title="Needs attention" description="The work still open" />
-              <div className="mt-2 divide-y divide-line px-2">
-                {[
-                  {
-                    label: "Overdue invoices",
-                    value: receivables.overdue,
-                    icon: FileText,
-                    href: "/sales/invoices",
-                    show: can("receivables.view"),
-                  },
-                  {
-                    label: "Overdue bills",
-                    value: payables.overdue,
-                    icon: ReceiptText,
-                    href: "/purchases/bills",
-                    show: can("payables.view"),
-                  },
-                  {
-                    label: "Draft journals",
-                    value: drafts.data?.total ?? 0,
-                    icon: BookOpen,
-                    href: "/accounting/journals",
-                    show: can("accounting.view"),
-                  },
-                  {
-                    label: periodNeedsClose ? "Period to close" : "Open period",
-                    value: periodNeedsClose ? 1 : 0,
-                    icon: CalendarRange,
-                    href: "/accounting/periods",
-                    show: can("accounting.view"),
-                  },
-                ]
-                  .filter((item) => item.show)
-                  .map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.label}
-                        href={item.href}
-                        className="group flex items-center gap-2.5 px-2 py-2.5 transition-colors hover:bg-surface-2"
-                      >
-                        <Icon className="size-3.5 text-faint" />
-                        <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted group-hover:text-foreground">
-                          {item.label}
-                        </span>
-                        <span
-                          className={cn(
-                            "money rounded-full px-1.5 py-0.5 text-[11px] font-medium",
-                            item.value > 0
-                              ? "bg-warning-soft text-warning"
-                              : "bg-surface-2 text-faint",
-                          )}
-                        >
-                          {item.value}
-                        </span>
-                      </Link>
-                    );
-                  })}
-              </div>
-              <div className="px-4 pb-3 pt-1">
-                <Link href="/reports" className="flex items-center gap-1 text-[12px] font-medium text-primary hover:underline">
-                  Open reports <ArrowRight className="size-3" />
+            {/* Cash position: the one violet tile on the page */}
+            <section className="relative flex flex-col overflow-hidden rounded-md bg-primary p-6 text-white lg:col-span-5">
+              <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full border border-white/20" />
+              <div aria-hidden className="pointer-events-none absolute -right-8 top-16 size-44 rounded-full border border-white/15" />
+              <div className="relative flex items-start justify-between gap-3">
+                <span className="rounded-md border border-white/30 px-3 py-1 text-[12.5px]">Cash across accounts</span>
+                <Link
+                  href="/accounts"
+                  aria-label="Open accounts"
+                  className="grid size-10 place-items-center rounded-full border border-white/30 transition-colors hover:bg-white/10"
+                >
+                  <ArrowUpRight className="size-4" />
                 </Link>
               </div>
-            </Card>
+              <MoneyDisplay
+                value={cash.total}
+                currency={currency}
+                className="relative mt-8"
+                symbolClassName="text-[20px] font-medium text-white/60"
+                amountClassName="text-[44px] font-medium leading-none text-white sm:text-[52px]"
+              />
+              <p className="relative mt-3 text-[13px] text-white/75">
+                {thisMonth.net >= 0 ? "Net in" : "Net out"}{" "}
+                <span className="money font-medium text-white">{formatMoney(Math.abs(thisMonth.net), currency)}</span>{" "}
+                this month
+              </p>
+              <div className="relative mt-auto space-y-1 pt-6">
+                {cash.rows.slice(0, 3).map((account) => (
+                  <Link
+                    key={account.id}
+                    href="/accounts"
+                    className="flex items-center justify-between gap-3 rounded-md bg-white/10 px-4 py-2.5 text-[13px] transition-colors hover:bg-white/15"
+                  >
+                    <span className="min-w-0 truncate">
+                      {account.name}
+                      <span className="ml-2 text-[11.5px] capitalize text-white/60">
+                        {account.kind.replace("_", " ").toLowerCase()}
+                      </span>
+                    </span>
+                    <span className="money shrink-0 font-medium">{formatMoney(account.balance, currency)}</span>
+                  </Link>
+                ))}
+                {cash.rows.length === 0 ? (
+                  <p className="rounded-md bg-white/10 px-4 py-3 text-[13px] text-white/80">
+                    No bank, cash or MoMo accounts yet.
+                  </p>
+                ) : null}
+              </div>
+            </section>
+
+            <div className="grid gap-4 lg:col-span-7">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <StatCard
+                  label="Money in"
+                  hint="This month"
+                  value={formatMoney(thisMonth.income, currency)}
+                  change={percentChange(thisMonth.income, lastMonth?.income)}
+                  goodWhenUp
+                />
+                <StatCard
+                  label="Money out"
+                  hint="This month"
+                  value={formatMoney(thisMonth.expense, currency)}
+                  change={percentChange(thisMonth.expense, lastMonth?.expense)}
+                />
+                <StatCard
+                  label="Owed to you"
+                  hint={`${receivables.count} unpaid invoice${receivables.count === 1 ? "" : "s"}`}
+                  value={formatMoney(receivables.total, currency)}
+                />
+              </div>
+
+              {attention.length ? (
+                <Card className="p-2">
+                  <div className="flex items-center justify-between px-4 pb-1 pt-3">
+                    <h2 className="font-display text-[17px] font-medium tracking-[-0.02em]">Needs attention</h2>
+                    <Link href="/reports" className="flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+                      Reports <ArrowRight className="size-3.5" />
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+                    {attention.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.label}
+                          href={item.href}
+                          className="group rounded-md p-3.5 transition-colors hover:bg-surface-2"
+                        >
+                          <span
+                            className={cn(
+                              "grid size-9 place-items-center rounded-full",
+                              item.value > 0 ? "bg-warning-soft text-warning" : "bg-surface-2 text-faint group-hover:bg-surface",
+                            )}
+                          >
+                            <Icon className="size-4" />
+                          </span>
+                          <p className="money mt-3 font-display text-[26px] font-medium leading-none tracking-[-0.03em]">
+                            {item.value}
+                          </p>
+                          <p className="mt-1 truncate text-[12.5px] text-muted">{item.label}</p>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </Card>
+              ) : null}
+            </div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-12">
-            {/* Cashflow chart */}
             <Card className="lg:col-span-8">
               <CardHeader
                 title="Cash flow"
                 description="Money in and out, last six months"
                 action={
-                  <div className="flex items-center gap-3 text-[11.5px] text-muted">
+                  <div className="flex items-center gap-4 text-[12.5px] text-muted">
                     <span className="flex items-center gap-1.5">
-                      <span className="h-1.5 w-4 rounded-full bg-primary" /> In
+                      <span className="size-2.5 rounded-full bg-primary" /> Money in
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <span className="h-0.5 w-4 rounded-full bg-accent" /> Out
+                      <span className="size-2.5 rounded-full bg-accent" /> Money out
                     </span>
                   </div>
                 }
               />
-              <CardBody className="pt-3">
+              <CardBody className="pt-4">
                 {transactions.isLoading && !transactions.data ? (
-                  <Skeleton className="h-52 w-full" />
+                  <Skeleton className="h-64 w-full rounded-md" />
                 ) : (
                   <CashflowChart points={series} currency={currency} />
                 )}
               </CardBody>
             </Card>
 
-            {/* Profit summary */}
-            <Card className="lg:col-span-4">
+            <Card className="flex flex-col lg:col-span-4">
               <CardHeader
                 title="Year to date"
                 description="From the trial balance"
@@ -409,32 +393,31 @@ export default function DashboardPage() {
                   ) : null
                 }
               />
-              <CardBody className="space-y-4 pt-4">
-                {[
-                  { label: "Revenue", value: pl.revenue, tone: "text-success" },
-                  { label: "Expenses", value: pl.expenses, tone: "text-foreground" },
-                ].map((row) => (
-                  <div key={row.label}>
-                    <p className="text-[11.5px] text-faint">{row.label}</p>
-                    <p className={cn("money mt-0.5 text-[19px] font-semibold tracking-[-0.02em]", row.tone)}>
-                      {formatMoney(row.value, currency)}
-                    </p>
-                  </div>
-                ))}
-                <div className="rounded-[4px] border border-line bg-surface-2 px-3.5 py-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px] text-muted">Net profit</span>
-                    <TrendingUp className="size-3.5 text-primary" />
-                  </div>
-                  <p className={cn("money mt-1 text-[23px] font-semibold tracking-[-0.025em]", pl.profit >= 0 ? "text-primary" : "text-danger")}>
+              <CardBody className="flex flex-1 flex-col pt-2">
+                <ProfitGauge revenue={pl.revenue} expenses={pl.expenses}>
+                  <p
+                    className={cn(
+                      "money font-display text-[30px] font-medium leading-none tracking-[-0.035em]",
+                      pl.profit < 0 && "text-danger",
+                    )}
+                  >
                     {formatMoney(pl.profit, currency)}
                   </p>
-                </div>
-                <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-faint">Receivable · Payable</span>
-                  <span className="money text-muted">
-                    {formatMoney(receivables.total, currency)} · {formatMoney(payables.total, currency)}
-                  </span>
+                  <p className="mt-1.5 text-[12.5px] text-muted">Net profit</p>
+                </ProfitGauge>
+                <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+                  {[
+                    { label: "Revenue", value: pl.revenue, dot: "bg-primary" },
+                    { label: "Expenses", value: pl.expenses, dot: "bg-accent" },
+                  ].map((row) => (
+                    <div key={row.label} className="rounded-md bg-surface-2 px-4 py-3">
+                      <p className="flex items-center gap-1.5 text-[12px] text-muted">
+                        <span className={cn("size-2 rounded-full", row.dot)} />
+                        {row.label}
+                      </p>
+                      <p className="money mt-1 truncate text-[15px] font-medium">{formatMoney(row.value, currency)}</p>
+                    </div>
+                  ))}
                 </div>
               </CardBody>
             </Card>
@@ -443,43 +426,67 @@ export default function DashboardPage() {
           <div className="grid gap-4 lg:grid-cols-12">
             <Card className="overflow-hidden lg:col-span-8">
               <CardHeader
-                title="Recent activity"
-                description="Latest transactions across your accounts"
+                title="Recent transactions"
+                description="Latest activity across your accounts"
                 action={
-                  <Link href="/transactions" className="text-[12px] font-medium text-primary hover:underline">
-                    View all
+                  <Link href="/transactions">
+                    <Button size="sm" variant="secondary">
+                      View all <ChevronRight className="size-3.5" />
+                    </Button>
                   </Link>
                 }
               />
-              <div className="mt-3">
+              <div className="mt-4">
                 <Table>
                   <THead>
                     <tr>
-                      <Th>Date</Th>
                       <Th>Description</Th>
+                      <Th>Date</Th>
                       <Th>Account</Th>
-                      <Th numeric>Amount</Th>
                       <Th>Status</Th>
+                      <Th numeric>Amount</Th>
                     </tr>
                   </THead>
                   <TBody>
                     {recent.map((tx) => (
                       <Tr key={tx.id}>
-                        <Td className="whitespace-nowrap text-[12px] text-muted">{formatDate(tx.transactionDate)}</Td>
                         <Td>
-                          <div className="max-w-[240px] truncate text-[13px]">{tx.description}</div>
-                          <div className="text-[11px] text-faint">
-                            {tx.type.charAt(0) + tx.type.slice(1).toLowerCase()}
-                            {tx.counterparty ? ` · ${tx.counterparty}` : ""}
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={cn(
+                                "grid size-9 shrink-0 place-items-center rounded-full",
+                                tx.type === "INCOME"
+                                  ? "bg-primary-soft text-primary"
+                                  : tx.type === "EXPENSE"
+                                    ? "bg-accent-soft text-accent"
+                                    : "bg-surface-2 text-muted",
+                              )}
+                            >
+                              {tx.type === "INCOME" ? (
+                                <ArrowDownLeft className="size-4" />
+                              ) : tx.type === "EXPENSE" ? (
+                                <ArrowUpRight className="size-4" />
+                              ) : (
+                                <ArrowLeftRight className="size-4" />
+                              )}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="max-w-[220px] truncate text-[13.5px] font-medium">{tx.description}</div>
+                              <div className="text-[12px] text-faint">
+                                {tx.type.charAt(0) + tx.type.slice(1).toLowerCase()}
+                                {tx.counterparty ? ` · ${tx.counterparty}` : ""}
+                              </div>
+                            </div>
                           </div>
                         </Td>
-                        <Td className="whitespace-nowrap text-[12px] text-muted">{tx.financialAccount.name}</Td>
-                        <Td numeric className={tx.type === "INCOME" ? "text-success" : tx.type === "EXPENSE" ? "text-foreground" : "text-info"}>
-                          {tx.type === "INCOME" ? "+" : tx.type === "EXPENSE" ? "−" : ""}
-                          {formatMoney(tx.amount, currency)}
-                        </Td>
+                        <Td className="whitespace-nowrap text-[13px] text-muted">{formatDate(tx.transactionDate)}</Td>
+                        <Td className="whitespace-nowrap text-[13px] text-muted">{tx.financialAccount.name}</Td>
                         <Td>
                           <TransactionStatusBadge status={tx.status} />
+                        </Td>
+                        <Td numeric className={cn("font-medium", tx.type === "INCOME" ? "text-success" : "text-foreground")}>
+                          {tx.type === "INCOME" ? "+" : tx.type === "EXPENSE" ? "−" : ""}
+                          {formatMoney(tx.amount, currency)}
                         </Td>
                       </Tr>
                     ))}
@@ -496,51 +503,46 @@ export default function DashboardPage() {
             <Card className="lg:col-span-4">
               <CardHeader
                 title="Books at a glance"
-                action={
-                  openPeriod ? (
-                    <PeriodStatusBadge status={openPeriod.status} />
-                  ) : null
-                }
+                action={openPeriod ? <PeriodStatusBadge status={openPeriod.status} /> : null}
               />
-              <CardBody className="space-y-3 pt-4">
+              <CardBody className="space-y-2 pt-4">
                 {openPeriod ? (
-                  <div className="rounded-[4px] border border-line p-3">
-                    <p className="text-[11.5px] text-faint">Current period</p>
-                    <p className="mt-0.5 text-[13.5px] font-medium">{openPeriod.name}</p>
-                    <p className="mt-0.5 text-[11.5px] text-muted">
-                      {formatDate(openPeriod.startDate)} – {formatDate(openPeriod.endDate)} ·{" "}
-                      {openPeriod.postedJournals} posted
+                  <div className="mb-3 rounded-md bg-ink p-4 text-ink-foreground">
+                    <p className="text-[12px] text-ink-muted">Current period</p>
+                    <p className="mt-1 font-display text-[18px] font-medium tracking-[-0.02em]">{openPeriod.name}</p>
+                    <p className="mt-1 text-[12px] text-ink-muted">
+                      {formatDate(openPeriod.startDate)} – {formatDate(openPeriod.endDate)} · {openPeriod.postedJournals} posted
                     </p>
                   </div>
                 ) : null}
                 {[
-                  { label: "Unpaid invoices", value: receivables.count, href: "/sales/invoices", icon: FileText },
-                  { label: "Open bills", value: payables.count, href: "/purchases/bills", icon: ReceiptText },
-                  { label: "Chart of accounts", value: null, href: "/accounting/chart-of-accounts", icon: Wallet },
+                  { label: "Unpaid invoices", value: receivables.count, href: "/sales/invoices", icon: FileText, show: can("receivables.view") },
+                  { label: "Open bills", value: payables.count, href: "/purchases/bills", icon: ReceiptText, show: can("payables.view") },
+                  { label: "Chart of accounts", value: null, href: "/accounting/chart-of-accounts", icon: Wallet, show: can("accounting.view") },
                 ]
-                  .filter((item) => item.href !== "/sales/invoices" || can("receivables.view"))
-                  .filter((item) => item.href !== "/purchases/bills" || can("payables.view"))
-                  .filter((item) => item.href !== "/accounting/chart-of-accounts" || can("accounting.view"))
+                  .filter((item) => item.show)
                   .map((item) => {
                     const Icon = item.icon;
                     return (
                       <Link
                         key={item.href}
                         href={item.href}
-                        className="flex items-center gap-2.5 rounded-[4px] px-1 py-1.5 text-[12.5px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+                        className="flex items-center gap-3 rounded-md px-2 py-2 text-[13.5px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
                       >
-                        <Icon className="size-3.5 text-faint" />
+                        <span className="grid size-9 place-items-center rounded-full bg-surface-2">
+                          <Icon className="size-4 text-faint" />
+                        </span>
                         <span className="flex-1">{item.label}</span>
-                        {item.value !== null ? <span className="money text-faint">{item.value}</span> : null}
-                        <ChevronRight className="size-3.5 text-faint" />
+                        {item.value !== null ? <span className="money font-medium text-foreground">{item.value}</span> : null}
+                        <ChevronRight className="size-4 text-faint" />
                       </Link>
                     );
                   })}
-                <div className="flex items-start gap-2 rounded-[4px] bg-primary-soft/70 px-3 py-2.5 text-[12px] leading-5 text-primary">
+                <div className="mt-2 flex items-start gap-2.5 rounded-md bg-primary-soft px-4 py-3 text-[12.5px] leading-5 text-primary">
                   {trialBalance.data?.totals.balanced ? (
-                    <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
                   ) : (
-                    <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+                    <AlertCircle className="mt-0.5 size-4 shrink-0" />
                   )}
                   <span>
                     {trialBalance.data?.totals.balanced
@@ -553,6 +555,98 @@ export default function DashboardPage() {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Change against last month, or null when last month had nothing to compare with. */
+function percentChange(current: number, previous: number | undefined): number | null {
+  if (!previous) return null;
+  return ((current - previous) / previous) * 100;
+}
+
+function StatCard({
+  label,
+  hint,
+  value,
+  change = null,
+  goodWhenUp = false,
+}: {
+  label: string;
+  hint: string;
+  value: string;
+  change?: number | null;
+  goodWhenUp?: boolean;
+}) {
+  const up = change !== null && change >= 0;
+  const good = change !== null && up === goodWhenUp;
+  return (
+    <Card className="flex min-w-0 flex-col p-5">
+      <p className="text-[14px] font-medium">{label}</p>
+      <p className="money mt-6 truncate font-display text-[26px] font-medium leading-none tracking-[-0.035em]" title={value}>
+        {value}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-faint">
+        {change !== null ? (
+          <span
+            className={cn(
+              "inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 font-medium",
+              good ? "bg-success-soft text-success" : "bg-danger-soft text-danger",
+            )}
+          >
+            {up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
+            {Math.abs(change).toFixed(1)}%
+          </span>
+        ) : null}
+        <span className="truncate">{change !== null ? "vs last month" : hint}</span>
+      </div>
+    </Card>
+  );
+}
+
+/** Half-ring: how revenue splits into expenses (coral) and what is left as profit (violet). */
+function ProfitGauge({
+  revenue,
+  expenses,
+  children,
+}: {
+  revenue: number;
+  expenses: number;
+  children: ReactNode;
+}) {
+  const spent = revenue > 0 ? Math.min(expenses / revenue, 1) * 100 : 0;
+  const kept = revenue > 0 ? Math.max(100 - spent, 0) : 0;
+  const gap = spent > 0 && kept > 0 ? 3 : 0;
+  const arc = "M 20 110 A 90 90 0 0 1 200 110";
+  return (
+    <div className="relative mx-auto w-full max-w-[280px]">
+      <svg viewBox="0 0 220 124" className="h-auto w-full" aria-hidden>
+        <path d={arc} pathLength={100} fill="none" stroke="var(--surface-2)" strokeWidth="18" strokeLinecap="round" />
+        {spent > 0 ? (
+          <path
+            d={arc}
+            pathLength={100}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth="18"
+            strokeLinecap="round"
+            strokeDasharray={`${Math.max(spent - gap, 0.1)} 100`}
+          />
+        ) : null}
+        {kept > 0 ? (
+          <path
+            d={arc}
+            pathLength={100}
+            fill="none"
+            stroke="var(--primary)"
+            strokeWidth="18"
+            strokeLinecap="round"
+            strokeDasharray={`${Math.max(kept - gap, 0.1)} 100`}
+            strokeDashoffset={-(spent + gap)}
+          />
+        ) : null}
+      </svg>
+      <div className="absolute inset-x-0 bottom-1 text-center">{children}</div>
     </div>
   );
 }

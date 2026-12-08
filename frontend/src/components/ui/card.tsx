@@ -5,7 +5,7 @@ export function Card({ className, children, ...props }: HTMLAttributes<HTMLDivEl
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-card)] border border-line bg-surface",
+        "rounded-[var(--radius-card)] border border-[color:var(--card-border)] bg-surface shadow-[var(--shadow-card)]",
         className,
       )}
       {...props}
@@ -29,9 +29,9 @@ export function CardHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-start justify-between gap-3 px-5 pt-5", className)}>
+    <div className={cn("flex flex-wrap items-start justify-between gap-3 px-6 pt-6", className)}>
       <div className="min-w-0">
-        {title ? <h2 className="font-serif text-[17px] font-semibold">{title}</h2> : null}
+        {title ? <h2 className="font-display text-[19px] font-medium tracking-[-0.02em]">{title}</h2> : null}
         {description ? <p className="mt-0.5 text-[13px] text-muted">{description}</p> : null}
         {children}
       </div>
@@ -42,7 +42,7 @@ export function CardHeader({
 
 export function CardBody({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("p-5", className)} {...props}>
+    <div className={cn("p-6", className)} {...props}>
       {children}
     </div>
   );
@@ -50,7 +50,7 @@ export function CardBody({ className, children, ...props }: HTMLAttributes<HTMLD
 
 export function CardFooter({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 border-t border-line px-5 py-3.5", className)} {...props}>
+    <div className={cn("flex items-center justify-between gap-3 border-t border-line px-6 py-4", className)} {...props}>
       {children}
     </div>
   );

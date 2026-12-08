@@ -167,7 +167,7 @@ export function ContactsView({ role }: { role: "customer" | "supplier" }) {
                         {canManage ? (
                           <Menu
                             trigger={
-                              <button className="rounded-[4px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Contact actions">
+                              <button className="rounded-md p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Contact actions">
                                 <MoreHorizontal className="size-4" />
                               </button>
                             }

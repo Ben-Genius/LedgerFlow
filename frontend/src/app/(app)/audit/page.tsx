@@ -232,7 +232,7 @@ export default function AuditPage() {
                           <tr className="bg-surface-2/50">
                             <td />
                             <td colSpan={5} className="px-3 pb-3 pt-1">
-                              <div className="rounded-[4px] border border-line bg-surface p-3">
+                              <div className="rounded-md border border-line bg-surface p-3">
                                 <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-faint">
                                   <span>Actor</span>
                                   <span className="font-mono text-[10.5px] text-muted">{row.actorUserId ?? "system"}</span>
@@ -240,7 +240,7 @@ export default function AuditPage() {
                                   <span>Legal entity</span>
                                   <span className="font-mono text-[10.5px] text-muted">{row.legalEntityId ?? "—"}</span>
                                 </div>
-                                <pre className="max-h-64 overflow-auto rounded-[4px] bg-surface-2 p-2.5 font-mono text-[10.5px] leading-5 text-muted">
+                                <pre className="max-h-64 overflow-auto rounded-md bg-surface-2 p-2.5 font-mono text-[10.5px] leading-5 text-muted">
 {JSON.stringify(row.changes, null, 2)}
                                 </pre>
                               </div>

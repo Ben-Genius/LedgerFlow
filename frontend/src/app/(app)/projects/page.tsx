@@ -190,7 +190,7 @@ function ProjectPnlModal({ project, onClose, currency }: { project: Project | nu
         <div className="space-y-4">
           {section("Revenue", data.revenueByAccount, data.revenue)}
           {section("Costs", data.costsByAccount, data.cost)}
-          <div className="flex justify-between rounded-[4px] bg-surface-2 px-3 py-2 text-[14px] font-semibold">
+          <div className="flex justify-between rounded-md bg-surface-2 px-3 py-2 text-[14px] font-semibold">
             <span>Profit{data.marginPercent !== null ? ` · ${data.marginPercent}% margin` : ""}</span>
             <Money value={data.profit} currency={currency} colored />
           </div>

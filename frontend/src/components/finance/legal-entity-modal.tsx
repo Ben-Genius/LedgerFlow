@@ -124,7 +124,7 @@ export function LegalEntityModal({
     >
       <form id="entity-form" onSubmit={submit} className="space-y-3.5">
         {error ? (
-          <div className="rounded-[4px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
         <div className="grid gap-3.5 sm:grid-cols-2">
           <Field label="Trading name" htmlFor="entity-name" required>
@@ -178,7 +178,7 @@ export function LegalEntityModal({
           </Select>
         </div>
         {editing ? (
-          <div className="flex items-center justify-between rounded-[4px] border border-line bg-surface-2/60 px-3.5 py-2.5">
+          <div className="flex items-center justify-between rounded-md border border-line bg-surface-2/60 px-3.5 py-2.5">
             <div>
               <p className="text-[12.5px] font-medium">{active ? "Active company" : "Inactive company"}</p>
               <p className="text-[11px] text-faint">Inactive companies stay in reports but accept no new work.</p>

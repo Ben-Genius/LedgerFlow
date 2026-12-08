@@ -111,9 +111,9 @@ export default function JournalsPage() {
             <option value="DRAFT">Draft</option>
           </Select>
           <div className="flex items-center gap-1.5 text-[12px] text-muted">
-            <input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none" />
+            <input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none" />
             <span className="text-faint">to</span>
-            <input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none" />
+            <input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none" />
           </div>
         </CardBody>
 
@@ -152,7 +152,7 @@ export default function JournalsPage() {
                       <Td numeric>{formatMoney(row.total, currency)}</Td>
                       <Td><JournalStatusBadge status={row.status} /></Td>
                       <Td onClick={(event) => event.stopPropagation()}>
-                        <Menu trigger={<button className="rounded-[4px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Journal actions"><MoreHorizontal className="size-4" /></button>}>
+                        <Menu trigger={<button className="rounded-md p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Journal actions"><MoreHorizontal className="size-4" /></button>}>
                           <MenuItem onClick={() => setDetailId(row.id)}>View journal</MenuItem>
                           {row.status === "DRAFT" && can("journals.post") ? (
                             <MenuItem icon={<CheckCircle2 className="size-3.5" />} onClick={() => void post(row)}>Post journal</MenuItem>

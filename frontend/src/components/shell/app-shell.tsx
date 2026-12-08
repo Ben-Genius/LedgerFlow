@@ -39,17 +39,14 @@ export function Brand({
   inverted?: boolean;
 }) {
   return (
-    <span className={cn("flex items-center gap-2", inverted ? "text-chrome-foreground" : "text-foreground")}>
+    <span className={cn("flex items-center gap-2.5", inverted ? "text-ink-foreground" : "text-foreground")}>
       <span
         aria-hidden
-        className={cn(
-          "grid size-6 place-items-center border-y-2 font-serif text-[14px] font-bold leading-none",
-          inverted ? "border-chrome-foreground/70" : "border-foreground",
-        )}
+        className="grid size-9 place-items-center rounded-md bg-primary font-display text-[17px] font-semibold leading-none text-white"
       >
         L
       </span>
-      {!compact ? <span className="font-serif text-[18px] font-semibold tracking-[0.005em]">LedgerFlow</span> : null}
+      {!compact ? <span className="font-display text-[19px] font-semibold tracking-[-0.03em]">LedgerFlow</span> : null}
     </span>
   );
 }
@@ -80,10 +77,10 @@ function CreateMenu() {
       align="right"
       panelClassName="w-64"
       trigger={
-        <Button size="sm" variant="inverse" className="ml-1">
-          <Plus className="size-3.5" />
+        <Button variant="primary" className="max-sm:size-10 max-sm:px-0">
+          <Plus className="size-4" />
           <span className="hidden sm:inline">Create</span>
-          <ChevronDown className="hidden size-3 opacity-70 sm:block" />
+          <ChevronDown className="hidden size-3.5 opacity-60 sm:block" />
         </Button>
       }
     >
@@ -113,13 +110,13 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
       trigger={
         <button
           aria-label="Account"
-          className="flex items-center gap-2 rounded-[3px] px-1.5 py-1 text-left text-chrome-foreground transition-colors hover:bg-chrome-2"
+          className="flex items-center gap-2.5 rounded-md p-1 text-left transition-colors hover:bg-surface xl:pr-4"
         >
-          <Avatar name={user?.fullName ?? "User"} size="sm" />
+          <Avatar name={user?.fullName ?? "User"} />
           {!compact ? (
-            <span className="hidden min-w-0 max-w-36 xl:block">
-              <span className="block truncate text-[12.5px] font-medium leading-4">{user?.fullName}</span>
-              <span className="block truncate text-[11px] leading-4 text-chrome-muted">{user?.email}</span>
+            <span className="hidden min-w-0 max-w-40 xl:block">
+              <span className="block truncate text-[13.5px] font-medium leading-5">{user?.fullName}</span>
+              <span className="block truncate text-[11.5px] leading-4 text-faint">{user?.email}</span>
             </span>
           ) : null}
         </button>
@@ -146,33 +143,31 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center justify-between px-4 pb-2 pt-3 lg:hidden">
-        <Link href="/dashboard" aria-label="LedgerFlow home">
+      <div className="flex items-center justify-between px-6 pb-5 pt-6">
+        <Link href="/dashboard" aria-label="LedgerFlow home" onClick={onNavigate}>
           <Brand />
         </Link>
         {onNavigate ? (
           <button
             onClick={onNavigate}
             aria-label="Close navigation"
-            className="rounded-[4px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground"
+            className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted hover:text-foreground"
           >
             <X className="size-4" />
           </button>
         ) : null}
       </div>
-      <div className="border-b border-line px-3 py-3">
+      <div className="px-4 pb-3">
         <WorkspaceSwitcher />
       </div>
-      <nav className="min-h-0 flex-1 overflow-y-auto py-3">
+      <nav className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
         {NAV_GROUPS.map((group) => {
           const items = group.items.filter((item) => !item.permission || can(item.permission));
           if (!items.length) return null;
           return (
-            <div key={group.label} className="mb-3 last:mb-0">
-              <p className="mb-0.5 px-5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-faint">
-                {group.label}
-              </p>
-              <ul>
+            <div key={group.label} className="mb-4 last:mb-0">
+              <p className="mb-1 px-4 text-[12px] font-medium text-faint">{group.label}</p>
+              <ul className="space-y-0.5">
                 {items.map((item) => {
                   const active =
                     pathname === item.href ||
@@ -183,14 +178,18 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
                       <Link
                         href={item.href}
                         onClick={onNavigate}
+                        aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group flex items-center gap-2.5 border-l-[3px] py-1.5 pl-[17px] pr-3 text-[13.5px] transition-colors",
+                          "group flex h-11 items-center gap-3 rounded-md px-4 text-[14px] transition-colors",
                           active
-                            ? "border-primary bg-primary-soft font-semibold text-primary"
-                            : "border-transparent text-muted hover:bg-surface-2 hover:text-foreground",
+                            ? "bg-primary font-medium text-white"
+                            : "text-muted hover:bg-surface-2 hover:text-foreground",
                         )}
                       >
-                        <Icon className={cn("size-4 shrink-0", active ? "text-primary" : "text-faint group-hover:text-muted")} />
+                        <Icon
+                          className={cn("size-[18px] shrink-0", active ? "text-white" : "text-faint group-hover:text-foreground")}
+                          strokeWidth={1.75}
+                        />
                         <span className="truncate">{item.label}</span>
                       </Link>
                     </li>
@@ -209,9 +208,9 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 function PageFallback() {
   return (
     <div className="space-y-4" aria-busy>
-      <div className="skeleton h-9 w-64 rounded-[4px]" />
-      <div className="skeleton h-40 rounded-[4px]" />
-      <div className="skeleton h-64 rounded-[4px]" />
+      <div className="skeleton h-11 w-72 rounded-md" />
+      <div className="skeleton h-44 rounded-md" />
+      <div className="skeleton h-72 rounded-md" />
     </div>
   );
 }
@@ -268,77 +267,76 @@ export function AppShell({ children }: { children: ReactNode }) {
         (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`)),
     ) ?? null;
 
+  const iconButton =
+    "grid size-10 place-items-center rounded-full bg-surface text-muted shadow-[var(--shadow-card)] transition-colors hover:text-foreground";
+
   return (
     <div className="app-canvas min-h-screen">
-      <header className="fixed inset-x-0 top-0 z-40 bg-chrome text-chrome-foreground">
-        <div className="flex h-12 items-center gap-2 px-2 sm:px-4">
-          <button
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation"
-            className="rounded-[3px] p-2 text-chrome-muted transition-colors hover:bg-chrome-2 hover:text-chrome-foreground lg:hidden"
-          >
-            <MenuIcon className="size-4.5" />
-          </button>
-          <Link href="/dashboard" aria-label="LedgerFlow home" className="lg:w-[236px]">
-            <Brand inverted />
-          </Link>
-
-          <div className="hidden min-w-0 items-center gap-2 text-[13px] text-chrome-muted md:flex">
-            <span className="max-w-48 truncate">{entity?.name ?? "Workspace"}</span>
-            <span aria-hidden>›</span>
-            <span className="truncate font-medium text-chrome-foreground">{current?.label ?? "Overview"}</span>
-          </div>
-
-          <div className="ml-auto flex items-center gap-1">
-            <button
-              onClick={() => setPaletteOpen(true)}
-              className="hidden h-8 w-56 items-center gap-2 rounded-[3px] bg-chrome-2 px-2.5 text-[12.5px] text-chrome-muted transition-colors hover:text-chrome-foreground md:flex"
-            >
-              <Search className="size-3.5" />
-              <span>Search or jump to…</span>
-              <kbd className="ml-auto flex items-center gap-0.5 text-[10.5px]">
-                <Command className="size-2.5" />K
-              </kbd>
-            </button>
-            <button
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Search"
-              className="rounded-[3px] p-2 text-chrome-muted hover:bg-chrome-2 hover:text-chrome-foreground md:hidden"
-            >
-              <Search className="size-4.5" />
-            </button>
-            <button
-              onClick={toggle}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="rounded-[3px] p-2 text-chrome-muted transition-colors hover:bg-chrome-2 hover:text-chrome-foreground"
-            >
-              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </button>
-            <CreateMenu />
-            <UserMenu />
-          </div>
-        </div>
-      </header>
-
-      <aside className="fixed bottom-0 left-0 top-12 z-30 hidden w-[252px] border-r border-line bg-surface lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-[color:var(--card-border)] bg-surface lg:block">
         <SidebarBody />
       </aside>
 
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="animate-fade absolute inset-0 bg-[rgba(7,11,20,0.45)]"
+            className="animate-fade absolute inset-0 bg-[rgba(10,10,14,0.38)] backdrop-blur-[3px]"
             onClick={() => setMobileOpen(false)}
             aria-hidden
           />
-          <div className="animate-rise relative h-full w-[86%] max-w-[300px] border-r border-line bg-surface shadow-pop">
+          <div className="animate-rise relative h-full w-[86%] max-w-[300px] rounded-r-md bg-surface shadow-pop">
             <SidebarBody onNavigate={() => setMobileOpen(false)} />
           </div>
         </div>
       ) : null}
 
-      <div className="pt-12 lg:pl-[252px]">
-        <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+      <div className="lg:pl-[264px]">
+        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl">
+          <div className="mx-auto flex h-18 w-full max-w-[1440px] items-center gap-2 px-4 sm:px-6 lg:px-8">
+            <button
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation"
+              className={cn(iconButton, "lg:hidden")}
+            >
+              <MenuIcon className="size-4.5" />
+            </button>
+            <Link href="/dashboard" aria-label="LedgerFlow home" className="ml-1 lg:hidden">
+              <Brand compact />
+            </Link>
+
+            <div className="hidden min-w-0 items-center gap-2 text-[13.5px] text-faint md:flex lg:ml-0 md:ml-2">
+              <span className="max-w-48 truncate">{entity?.name ?? "Workspace"}</span>
+              <span aria-hidden>/</span>
+              <span className="truncate font-medium text-foreground">{current?.label ?? "Overview"}</span>
+            </div>
+
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                onClick={() => setPaletteOpen(true)}
+                className="hidden h-10 w-64 items-center gap-2.5 rounded-md bg-surface px-4 text-[13.5px] text-faint shadow-[var(--shadow-card)] transition-colors hover:text-muted md:flex"
+              >
+                <Search className="size-4" />
+                <span>Search or jump to…</span>
+                <kbd className="ml-auto flex items-center gap-0.5 rounded-md bg-surface-2 px-1.5 py-0.5 text-[10.5px] text-muted">
+                  <Command className="size-2.5" />K
+                </kbd>
+              </button>
+              <button onClick={() => setPaletteOpen(true)} aria-label="Search" className={cn(iconButton, "md:hidden")}>
+                <Search className="size-4.5" />
+              </button>
+              <button
+                onClick={toggle}
+                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                className={iconButton}
+              >
+                {theme === "dark" ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
+              </button>
+              <CreateMenu />
+              <UserMenu />
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1440px] px-4 pb-10 pt-3 sm:px-6 lg:px-8">
           {page}
         </main>
       </div>

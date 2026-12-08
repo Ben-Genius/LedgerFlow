@@ -262,14 +262,14 @@ export default function TransactionsPage() {
               type="date"
               value={from}
               onChange={(event) => { setFrom(event.target.value); setPage(1); }}
-              className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+              className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
             />
             <span className="text-faint">to</span>
             <input
               type="date"
               value={to}
               onChange={(event) => { setTo(event.target.value); setPage(1); }}
-              className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+              className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
             />
           </div>
         </CardBody>
@@ -324,7 +324,7 @@ export default function TransactionsPage() {
                       <Td onClick={(event) => event.stopPropagation()}>
                         <Menu
                           trigger={
-                            <button className="rounded-[4px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Actions">
+                            <button className="rounded-md p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Actions">
                               <MoreHorizontal className="size-4" />
                             </button>
                           }
@@ -405,7 +405,7 @@ export default function TransactionsPage() {
       >
         {selected ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-[4px] border border-line bg-surface-2 px-4 py-3">
+            <div className="flex items-center justify-between rounded-md border border-line bg-surface-2 px-4 py-3">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.07em] text-faint">Amount</p>
                 <p className="money mt-0.5 text-[24px] font-semibold tracking-[-0.02em]">{formatMoney(selected.amount, currency)}</p>
@@ -430,7 +430,7 @@ export default function TransactionsPage() {
               ))}
             </dl>
             {selected.voidReason ? (
-              <div className="rounded-[4px] border border-line bg-surface-2 px-3 py-2 text-[12.5px]">
+              <div className="rounded-md border border-line bg-surface-2 px-3 py-2 text-[12.5px]">
                 <span className="text-faint">Void reason: </span>
                 {selected.voidReason}
               </div>
@@ -456,7 +456,7 @@ export default function TransactionsPage() {
         }
       >
         <div className="space-y-3.5">
-          {actionError ? <p className="rounded-[4px] bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{actionError}</p> : null}
+          {actionError ? <p className="rounded-md bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{actionError}</p> : null}
           <Field label="Reason" htmlFor="void-reason" required>
             <textarea
               id="void-reason"

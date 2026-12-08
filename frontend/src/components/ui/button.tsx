@@ -8,23 +8,22 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "subt
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary:
-    "bg-primary text-primary-foreground hover:bg-primary-hover",
+  /** Ink pill: the one main action on a screen. Flips to light ink in dark mode. */
+  primary: "bg-foreground text-background hover:bg-foreground/85",
   secondary:
-    "border border-line-strong bg-surface text-foreground hover:bg-surface-2",
+    "border border-line bg-surface text-foreground shadow-[var(--shadow-card)] hover:bg-surface-2",
   ghost: "text-muted hover:bg-surface-2 hover:text-foreground",
-  danger:
-    "bg-danger text-white hover:bg-danger/90",
+  danger: "bg-danger text-white hover:bg-danger/90",
   subtle: "bg-primary-soft text-primary hover:bg-primary-soft/70",
-  /** For the navy top bar. */
-  inverse: "bg-chrome-foreground text-chrome hover:bg-chrome-foreground/90",
+  /** Violet pill, for a highlight action such as Create. */
+  inverse: "bg-primary text-primary-foreground hover:bg-primary-hover",
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-8 gap-1.5 rounded-[var(--radius-control)] px-2.5 text-[13px]",
-  md: "h-9 gap-2 rounded-[var(--radius-control)] px-3.5 text-sm",
-  lg: "h-11 gap-2 rounded-[var(--radius-control)] px-5 text-[15px]",
-  icon: "size-9 rounded-[var(--radius-control)]",
+  sm: "h-8.5 gap-1.5 rounded-[var(--radius-control)] px-3.5 text-[13px]",
+  md: "h-10 gap-2 rounded-[var(--radius-control)] px-4.5 text-sm",
+  lg: "h-12 gap-2 rounded-[var(--radius-control)] px-6 text-[15px]",
+  icon: "size-10 rounded-full",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

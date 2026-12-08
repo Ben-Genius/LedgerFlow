@@ -118,7 +118,7 @@ export default function SettingsPage() {
                 (permission) => (
                   <span
                     key={permission}
-                    className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10.5px] text-muted"
+                    className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-[10.5px] text-muted"
                   >
                     {can(permission) ? (
                       <Check className="size-3 text-success" />
@@ -175,7 +175,7 @@ export default function SettingsPage() {
                       <Tr key={row.id} className={active ? "bg-primary-soft/30" : undefined}>
                         <Td>
                           <div className="flex items-center gap-2.5">
-                            <span className="flex size-8 items-center justify-center rounded-[4px] bg-surface-2 text-muted ring-1 ring-inset ring-line">
+                            <span className="flex size-8 items-center justify-center rounded-md bg-surface-2 text-muted ring-1 ring-inset ring-line">
                               <Building2 className="size-3.5" />
                             </span>
                             <div className="min-w-0">
