@@ -10,6 +10,7 @@ import { useToast } from "@/lib/providers/toast-provider";
 import { errorMessage } from "@/lib/hooks/use-api";
 import { accountsApi } from "@/lib/api/endpoints";
 import type { AccountType, LedgerAccount, NormalBalance } from "@/lib/api/types";
+import { SearchSelect } from "@/components/ui/search-select";
 
 const TYPES: Array<{ value: AccountType; label: string; normal: NormalBalance }> = [
   { value: "ASSET", label: "Asset", normal: "DEBIT" },
@@ -178,18 +179,19 @@ export function LedgerAccountModal({
                 <option key={item.value} value={item.value}>{item.label}</option>
               ))}
             </Select>
-            <Select
+            <SearchSelect
               label="Under header"
-              htmlFor="la-parent"
+              id="la-parent"
               value={parentId}
-              onChange={(event) => setParentId(event.target.value)}
+              onChange={setParentId}
               hint="Optional — groups this account."
-            >
-              <option value="">Top level</option>
-              {parents.map((item) => (
-                <option key={item.id} value={item.id}>{item.code} · {item.name}</option>
-              ))}
-            </Select>
+              placeholder="Top level"
+              searchPlaceholder="Search headers"
+              options={[
+                { value: "", label: "Top level" },
+                ...parents.map((item) => ({ value: item.id, label: `${item.code} · ${item.name}` })),
+              ]}
+            />
           </div>
         ) : (
           <div className="grid gap-3.5 sm:grid-cols-2">

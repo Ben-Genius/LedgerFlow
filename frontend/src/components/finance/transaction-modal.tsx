@@ -15,6 +15,7 @@ import { transactionsApi } from "@/lib/api/endpoints";
 import type { FinancialAccount, LedgerAccount, TransactionType } from "@/lib/api/types";
 import { formatMoney, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SearchSelect } from "@/components/ui/search-select";
 
 const TYPES: Array<{ value: TransactionType; label: string; hint: string }> = [
   { value: "INCOME", label: "Money in", hint: "Income" },
@@ -233,59 +234,45 @@ export function TransactionModal({
         </Field>
 
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <Select
+          <SearchSelect
             label={type === "TRANSFER" ? "From account" : "Money account"}
-            htmlFor="account"
+            id="account"
             value={accountId}
-            onChange={(event) => setAccountId(event.target.value)}
+            onChange={setAccountId}
             required
-          >
-            <option value="" disabled>
-              Choose an account
-            </option>
-            {financial.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name} · {formatMoney(account.balance, currency)}
-              </option>
-            ))}
-          </Select>
+            placeholder="Choose an account"
+            searchPlaceholder="Search accounts"
+            options={financial.map((account) => ({
+              value: account.id,
+              label: account.name,
+              hint: formatMoney(account.balance, currency),
+            }))}
+          />
 
           {type === "TRANSFER" ? (
-            <Select
+            <SearchSelect
               label="To account"
-              htmlFor="to-account"
+              id="to-account"
               value={toAccountId}
-              onChange={(event) => setToAccountId(event.target.value)}
+              onChange={setToAccountId}
               required
-            >
-              <option value="" disabled>
-                Choose destination
-              </option>
-              {financial
+              placeholder="Choose destination"
+              searchPlaceholder="Search accounts"
+              options={financial
                 .filter((account) => account.id !== accountId)
-                .map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.name}
-                  </option>
-                ))}
-            </Select>
+                .map((account) => ({ value: account.id, label: account.name, hint: formatMoney(account.balance, currency) }))}
+            />
           ) : (
-            <Select
+            <SearchSelect
               label={type === "INCOME" ? "Income category" : "Expense category"}
-              htmlFor="category"
+              id="category"
               value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
+              onChange={setCategoryId}
               required
-            >
-              <option value="" disabled>
-                Choose a category
-              </option>
-              {categories.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.code} · {account.name}
-                </option>
-              ))}
-            </Select>
+              placeholder="Choose a category"
+              searchPlaceholder="Search by name or code"
+              options={categories.map((account) => ({ value: account.id, label: `${account.code} · ${account.name}` }))}
+            />
           )}
         </div>
 

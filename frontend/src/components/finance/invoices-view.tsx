@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Avatar, EmptyState, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
 import { Select } from "@/components/ui/input";
-import { Table, TableWrap, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Table, TableWrap, TBody, Td, Th, THead, Tr, TableEmpty, Pagination } from "@/components/ui/table";
 import { Meter, StatCard, Toolbar } from "@/components/ui/stat-card";
 import { InvoiceStatusBadge } from "@/components/finance/status";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
@@ -112,7 +112,6 @@ export function InvoicesView({ direction }: { direction: InvoiceDirection }) {
 
   const canManage = can(managePermission);
   const total = list.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const filtered = Boolean(status || overdue || from || to || search);
 
   function refresh() {
@@ -324,14 +323,7 @@ export function InvoicesView({ direction }: { direction: InvoiceDirection }) {
           </TableWrap>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-[12px] text-muted">
-          <span>{total === 0 ? "No results" : `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total}`}</span>
-          <div className="flex items-center gap-1.5">
-            <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-            <span className="px-2 text-faint">Page {page} of {pages}</span>
-            <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Next</Button>
-          </div>
-        </div>
+        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} noun="results" />
       </Card>
 
       {!list.isLoading && total === 0 && !filtered && canManage ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { Select } from "@/components/ui/input";
+import { SearchSelect } from "@/components/ui/search-select";
 import { useApi } from "@/lib/hooks/use-api";
 import { useOrg } from "@/lib/providers/org-provider";
 import type { Project } from "@/lib/api/types";
@@ -29,13 +29,17 @@ export function ProjectSelect({
   const rows = projects.data ?? [];
   if (rows.length === 0) return null;
   return (
-    <Select label="Project" hint={hint} value={value} onChange={(event) => onChange(event.target.value)}>
-      <option value="">No project</option>
-      {rows.map((project) => (
-        <option key={project.id} value={project.id}>
-          {project.code} · {project.name}
-        </option>
-      ))}
-    </Select>
+    <SearchSelect
+      label="Project"
+      hint={hint}
+      value={value}
+      onChange={onChange}
+      placeholder="No project"
+      searchPlaceholder="Search projects"
+      options={[
+        { value: "", label: "No project" },
+        ...rows.map((project) => ({ value: project.id, label: `${project.code} · ${project.name}` })),
+      ]}
+    />
   );
 }

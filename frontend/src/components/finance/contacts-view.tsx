@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Meter, StatCard } from "@/components/ui/stat-card";
 import { Card, CardBody } from "@/components/ui/card";
 import { Avatar, EmptyState, Menu, MenuItem, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
-import { Table, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Table, TBody, Td, Th, THead, Tr, TableEmpty, Pagination } from "@/components/ui/table";
+import { usePaged } from "@/lib/hooks/use-paged";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { ContactModal } from "@/components/finance/contact-modal";
 
@@ -43,6 +44,7 @@ export function ContactsView({ role }: { role: "customer" | "supplier" }) {
         (contact.phone ?? "").toLowerCase().includes(needle),
     );
   }, [list.data, search]);
+  const paged = usePaged(rows, 25, `${role}|${search}|${includeArchived}`);
 
   if (!ready) return <NoCompany />;
 
@@ -138,7 +140,7 @@ export function ContactsView({ role }: { role: "customer" | "supplier" }) {
                 ? Array.from({ length: 5 }).map((_, index) => (
                     <Tr key={index}><Td colSpan={6}><Skeleton className="h-5 w-full" /></Td></Tr>
                   ))
-                : rows.map((contact) => (
+                : paged.items.map((contact) => (
                     <Tr key={contact.id} className={contact.isArchived ? "opacity-70" : undefined}>
                       <Td>
                         <div className="flex items-center gap-2.5">
@@ -203,6 +205,7 @@ export function ContactsView({ role }: { role: "customer" | "supplier" }) {
             </TBody>
           </Table>
         )}
+        {rows.length ? <Pagination page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} noun={plural.toLowerCase()} /> : null}
       </Card>
 
       {!list.isLoading && (list.data ?? []).length === 0 && canManage ? (

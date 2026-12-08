@@ -21,8 +21,9 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
 import { Select } from "@/components/ui/input";
-import { Table, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Table, TBody, Td, Th, THead, Tr, TableEmpty, Pagination } from "@/components/ui/table";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
+import { SearchSelect } from "@/components/ui/search-select";
 
 const PAGE_SIZE = 30;
 
@@ -113,7 +114,6 @@ export default function AuditPage() {
   }
 
   const total = list.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   function toggle(id: string) {
     setExpanded((current) => {
@@ -145,16 +145,16 @@ export default function AuditPage() {
       <Card>
         <CardBody className="flex flex-wrap items-center gap-2 pb-3">
           <SearchInput value={search} onChange={setSearch} placeholder="Search record, actor or change" className="min-w-56 flex-1 sm:max-w-xs" />
-          <Select
-            value={tableName}
-            onChange={(event) => { setTableName(event.target.value); setPage(1); }}
-            aria-label="Table"
-            className="w-auto min-w-40"
-          >
-            {TABLES.map((item) => (
-              <option key={item.value} value={item.value}>{item.label}</option>
-            ))}
-          </Select>
+          <div className="w-full sm:w-48">
+            <SearchSelect
+              value={tableName}
+              onChange={(next) => { setTableName(next); setPage(1); }}
+              aria-label="Record type"
+              placeholder="All tables"
+              searchPlaceholder="Search record types"
+              options={TABLES}
+            />
+          </div>
           {(tableName || search || entityId) ? (
             <Button
               size="sm"
@@ -245,14 +245,7 @@ export default function AuditPage() {
           </Table>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-[12px] text-muted">
-          <span>{total === 0 ? "No results" : `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total}`}</span>
-          <div className="flex items-center gap-1.5">
-            <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-            <span className="px-2 text-faint">Page {page} of {pages}</span>
-            <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Next</Button>
-          </div>
-        </div>
+        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} noun="events" />
       </Card>
     </div>
   );

@@ -15,6 +15,7 @@ import { invoicesApi, type InvoiceDirection } from "@/lib/api/endpoints";
 import type { Contact, FinancialAccount, InvoiceDetail, LedgerAccount } from "@/lib/api/types";
 import { addDaysIso, formatMoney, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SearchSelect } from "@/components/ui/search-select";
 
 interface Line {
   key: string | number;
@@ -251,19 +252,21 @@ export function InvoiceModal({
         ) : null}
 
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <Select
+          <SearchSelect
             label={direction === "invoices" ? "Customer" : "Supplier"}
-            htmlFor="inv-contact"
+            id="inv-contact"
             value={contactId}
-            onChange={(event) => setContactId(event.target.value)}
+            onChange={setContactId}
             required
             hint={(contacts.data ?? []).length === 0 ? `Add a ${contactRole} first.` : undefined}
-          >
-            <option value="" disabled>Choose a {contactRole}</option>
-            {(contacts.data ?? []).map((contact) => (
-              <option key={contact.id} value={contact.id}>{contact.name}</option>
-            ))}
-          </Select>
+            placeholder={`Choose a ${contactRole}`}
+            searchPlaceholder={`Search ${contactRole}s`}
+            options={(contacts.data ?? []).map((contact) => ({
+              value: contact.id,
+              label: contact.name,
+              hint: contact.email ?? undefined,
+            }))}
+          />
           <div className="grid grid-cols-2 gap-3.5">
             <Field label="Issue date" htmlFor="inv-issue" required>
               <input
@@ -341,16 +344,14 @@ export function InvoiceModal({
                     placeholder={direction === "invoices" ? "Consulting — November" : "Office rent — November"}
                     className={inputClass}
                   />
-                  <select
+                  <SearchSelect
+                    aria-label="Account"
                     value={line.accountId}
-                    onChange={(event) => update(line.key, { accountId: event.target.value })}
-                    className={inputClass}
-                  >
-                    <option value="">Choose account…</option>
-                    {lineAccounts.map((account) => (
-                      <option key={account.id} value={account.id}>{account.code} · {account.name}</option>
-                    ))}
-                  </select>
+                    onChange={(accountId) => update(line.key, { accountId })}
+                    placeholder="Choose account…"
+                    searchPlaceholder="Search by name or code"
+                    options={lineAccounts.map((account) => ({ value: account.id, label: `${account.code} · ${account.name}` }))}
+                  />
                   <input
                     inputMode="decimal"
                     value={line.quantity}

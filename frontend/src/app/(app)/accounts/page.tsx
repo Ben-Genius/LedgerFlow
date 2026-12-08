@@ -22,7 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { IconDisc, Meter, Panel, type Tone } from "@/components/ui/stat-card";
-import { Table, TableWrap, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
+import { Table, TableWrap, TBody, Td, Th, THead, Tr, Pagination } from "@/components/ui/table";
+import { usePaged } from "@/lib/hooks/use-paged";
 import { EmptyState, Menu, MenuItem, MoneyDisplay, PageHeader, Skeleton } from "@/components/ui/misc";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { FinancialAccountModal } from "@/components/finance/financial-account-modal";
@@ -74,10 +75,12 @@ export default function AccountsPage() {
     .filter((account) => account.status === "ACTIVE")
     .reduce((sum, account) => sum + parseMoney(account.balance), 0);
 
+  const allAccounts = useMemo(() => groups.flatMap((group) => group.accounts), [groups]);
+  const paged = usePaged(allAccounts, 20, includeArchived);
+
   if (!ready) return <NoCompany />;
   const canManage = can("accounts.manage");
 
-  const allAccounts = groups.flatMap((group) => group.accounts);
   const totalActive = activeAccounts.reduce((sum, account) => sum + parseMoney(account.balance), 0);
 
   const actions = (account: FinancialAccount) => (
@@ -223,7 +226,7 @@ export default function AccountsPage() {
                 </tr>
               </THead>
               <TBody>
-                {allAccounts.map((account) => {
+                {paged.items.map((account) => {
                   const Icon = KIND_ICON[account.kind];
                   const share = totalActive > 0 && account.status === "ACTIVE" ? (parseMoney(account.balance) / totalActive) * 100 : null;
                   return (
@@ -263,6 +266,7 @@ export default function AccountsPage() {
               </TBody>
             </Table>
           </TableWrap>
+          <Pagination page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} noun="accounts" />
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

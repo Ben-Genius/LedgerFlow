@@ -29,11 +29,12 @@ import { IconDisc, StatCard, Toolbar } from "@/components/ui/stat-card";
 import { EmptyState, Menu, MenuItem, Money, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
 import { Select, Field, inputClass as sharedInputClass } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { Table, TableWrap, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Table, TableWrap, TBody, Td, Th, THead, Tr, TableEmpty, Pagination } from "@/components/ui/table";
 import { TransactionStatusBadge } from "@/components/finance/status";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { TransactionModal } from "@/components/finance/transaction-modal";
 import { cn } from "@/lib/utils";
+import { SearchSelect } from "@/components/ui/search-select";
 
 const PAGE_SIZE = 25;
 
@@ -102,7 +103,6 @@ export default function TransactionsPage() {
   const canCreate = can("transactions.create");
   const canPost = can("transactions.post");
   const total = list.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const resetFilters = () => {
     setType("");
@@ -256,12 +256,19 @@ export default function TransactionsPage() {
             <option value="POSTED">Posted</option>
             <option value="VOIDED">Voided</option>
           </Select>
-          <Select value={accountId} onChange={(event) => { setAccountId(event.target.value); setPage(1); }} aria-label="Account" className="w-auto min-w-36">
-            <option value="">All accounts</option>
-            {(accounts.data ?? []).map((account) => (
-              <option key={account.id} value={account.id}>{account.name}</option>
-            ))}
-          </Select>
+          <div className="w-full sm:w-48">
+            <SearchSelect
+              value={accountId}
+              onChange={(next) => { setAccountId(next); setPage(1); }}
+              aria-label="Account"
+              placeholder="All accounts"
+              searchPlaceholder="Search accounts"
+              options={[
+                { value: "", label: "All accounts" },
+                ...(accounts.data ?? []).map((account) => ({ value: account.id, label: account.name })),
+              ]}
+            />
+          </div>
           {filtered ? (
             <Button size="sm" variant="ghost" onClick={resetFilters}>
               <RotateCcw className="size-3.5" />
@@ -364,16 +371,7 @@ export default function TransactionsPage() {
           </TableWrap>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-[12px] text-muted">
-          <span>
-            {total === 0 ? "No results" : `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total}`}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-            <span className="px-2 text-faint">Page {page} of {pages}</span>
-            <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Next</Button>
-          </div>
-        </div>
+        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} noun="transactions" />
       </Card>
 
       {!list.isLoading && !list.data?.items.length && !filtered && canCreate ? (

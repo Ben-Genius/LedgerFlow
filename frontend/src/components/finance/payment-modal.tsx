@@ -10,6 +10,7 @@ import { useApi, errorMessage } from "@/lib/hooks/use-api";
 import { invoicesApi, type InvoiceDirection } from "@/lib/api/endpoints";
 import type { FinancialAccount, InvoiceDetail } from "@/lib/api/types";
 import { formatMoney, todayIso } from "@/lib/format";
+import { SearchSelect } from "@/components/ui/search-select";
 
 export function PaymentModal({
   open,
@@ -134,22 +135,18 @@ export function PaymentModal({
             />
           </Field>
         </div>
-        <Select
+        <SearchSelect
           label={isInvoice ? "Paid into" : "Paid from"}
-          htmlFor="pay-account"
+          id="pay-account"
           value={accountId}
-          onChange={(event) => setAccountId(event.target.value)}
+          onChange={setAccountId}
           required
-        >
-          <option value="" disabled>Choose an account</option>
-          {(accounts.data ?? [])
+          placeholder="Choose an account"
+          searchPlaceholder="Search accounts"
+          options={(accounts.data ?? [])
             .filter((account) => account.status === "ACTIVE")
-            .map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name} · {formatMoney(account.balance, currency)}
-              </option>
-            ))}
-        </Select>
+            .map((account) => ({ value: account.id, label: account.name, hint: formatMoney(account.balance, currency) }))}
+        />
         <Field label="Reference" htmlFor="pay-reference" hint="Optional">
           <input
             id="pay-reference"

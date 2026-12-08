@@ -15,7 +15,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, Menu, MenuItem, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
 import { Select } from "@/components/ui/input";
-import { Table, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Table, TBody, Td, Th, THead, Tr, TableEmpty, Pagination } from "@/components/ui/table";
 import { JournalSourceBadge, JournalStatusBadge } from "@/components/finance/status";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { JournalModal } from "@/components/finance/journal-modal";
@@ -67,7 +67,6 @@ export default function JournalsPage() {
   if (!ready) return <NoCompany />;
 
   const total = list.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   async function post(row: JournalListItem) {
     if (!organisation || !entity) return;
@@ -178,14 +177,7 @@ export default function JournalsPage() {
           </Table>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-[12px] text-muted">
-          <span>{total === 0 ? "No results" : `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total}`}</span>
-          <div className="flex items-center gap-1.5">
-            <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-            <span className="px-2 text-faint">Page {page} of {pages}</span>
-            <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Next</Button>
-          </div>
-        </div>
+        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} noun="journals" />
       </Card>
 
       {!list.isLoading && total === 0 && !status && !from && !to ? (

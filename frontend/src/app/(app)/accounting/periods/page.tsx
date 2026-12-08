@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePaged } from "@/lib/hooks/use-paged";
+import { Pagination } from "@/components/ui/table";
 import {
   ArchiveRestore,
   CalendarRange,
@@ -39,6 +41,7 @@ export default function PeriodsPage() {
     const rows = list.data ?? [];
     return includeClosed ? rows : rows.filter((period) => period.status === "OPEN");
   }, [list.data, includeClosed]);
+  const paged = usePaged(periods, 12, includeClosed);
 
   if (!ready) return <NoCompany />;
   const canClose = can("periods.close");
@@ -154,7 +157,7 @@ export default function PeriodsPage() {
       ) : (
         <Card className="overflow-hidden">
           <div className="divide-y divide-line">
-            {periods.map((period) => {
+            {paged.items.map((period) => {
               const open = period.status === "OPEN";
               const overdue = open && period.endDate < today;
               return (
@@ -226,6 +229,7 @@ export default function PeriodsPage() {
               );
             })}
           </div>
+          <Pagination page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} noun="periods" />
         </Card>
       )}
 

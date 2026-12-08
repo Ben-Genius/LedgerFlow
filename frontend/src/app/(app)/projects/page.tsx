@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, Menu, MenuItem, Money, MoneyDisplay, Mono, PageHeader, Skeleton, Tabs } from "@/components/ui/misc";
-import { Table, TableWrap, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
+import { Table, TableWrap, TBody, Td, Th, THead, Tr, Pagination } from "@/components/ui/table";
+import { usePaged } from "@/lib/hooks/use-paged";
 import { Meter, StatCard } from "@/components/ui/stat-card";
 import { ErrorBlock, NoCompany } from "@/components/finance/states";
 import { ProjectModal } from "@/components/finance/project-modal";
@@ -31,6 +32,9 @@ export default function ProjectsPage() {
     entity ? `/legal-entities/${entity.id}/projects${status === "ALL" ? "" : `?status=${status}`}` : null,
   );
 
+  const rows = list.data ?? [];
+  const paged = usePaged(rows, 20, status);
+
   if (!ready) return <NoCompany />;
   const canManage = can("projects.manage");
 
@@ -44,8 +48,6 @@ export default function ProjectsPage() {
       toast.error("Could not update the project", errorMessage(caught));
     }
   }
-
-  const rows = list.data ?? [];
 
   const totals = rows.reduce(
     (sum, project) => ({
@@ -140,7 +142,7 @@ export default function ProjectsPage() {
                 </tr>
               </THead>
               <TBody>
-                {rows.map((project) => (
+                {paged.items.map((project) => (
                   <Tr key={project.id}>
                     <Td>
                       <button type="button" className="text-left" onClick={() => setViewing(project)}>
@@ -189,6 +191,7 @@ export default function ProjectsPage() {
               </TBody>
             </Table>
           </TableWrap>
+          <Pagination page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} noun="projects" />
         </Card>
       )}
 

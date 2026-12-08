@@ -6,7 +6,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
-import { Table, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Table, TBody, Td, Th, THead, Tr, TableEmpty, Pagination } from "@/components/ui/table";
 import { useApi, errorMessage } from "@/lib/hooks/use-api";
 import { useOrg } from "@/lib/providers/org-provider";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -37,7 +37,6 @@ export function AccountLedgerModal({
   );
 
   const data = ledger.data;
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   function exportCsv() {
     if (!data) return;
@@ -158,22 +157,7 @@ export function AccountLedgerModal({
             </Table>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 text-[12px] text-muted">
-            <span>
-              {data.total === 0
-                ? "No entries"
-                : `${(data.page - 1) * data.pageSize + 1}–${Math.min(data.page * data.pageSize, data.total)} of ${data.total}`}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Button size="sm" variant="secondary" disabled={data.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-                Previous
-              </Button>
-              <span className="px-2 text-faint">Page {data.page} of {pages}</span>
-              <Button size="sm" variant="secondary" disabled={data.page >= pages} onClick={() => setPage((p) => p + 1)}>
-                Next
-              </Button>
-            </div>
-          </div>
+          <Pagination bordered={false} page={data.page} pageSize={data.pageSize} total={data.total} onPageChange={setPage} noun="entries" />
         </div>
       ) : (
         <EmptyState icon={<History className="size-5" />} title="Nothing to show" />

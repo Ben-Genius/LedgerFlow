@@ -9,6 +9,7 @@ import { useToast } from "@/lib/providers/toast-provider";
 import { errorMessage, useApi } from "@/lib/hooks/use-api";
 import { projectsApi } from "@/lib/api/endpoints";
 import type { Contact, Project } from "@/lib/api/types";
+import { SearchSelect } from "@/components/ui/search-select";
 
 const MONEY = /^\d{1,15}(\.\d{1,2})?$/;
 
@@ -112,12 +113,19 @@ export function ProjectModal({
           <Input label="Code" id="pj-code" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="PRJ-001" />
           <Input label="Name" id="pj-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Office fit-out, Osu" />
         </div>
-        <Select label="Customer" htmlFor="pj-contact" value={contactId} onChange={(e) => setContactId(e.target.value)} hint="Optional">
-          <option value="">No customer</option>
-          {(contacts.data ?? []).map((contact) => (
-            <option key={contact.id} value={contact.id}>{contact.name}</option>
-          ))}
-        </Select>
+        <SearchSelect
+          label="Customer"
+          id="pj-contact"
+          value={contactId}
+          onChange={setContactId}
+          hint="Optional"
+          placeholder="No customer"
+          searchPlaceholder="Search customers"
+          options={[
+            { value: "", label: "No customer" },
+            ...(contacts.data ?? []).map((contact) => ({ value: contact.id, label: contact.name, hint: contact.email ?? undefined })),
+          ]}
+        />
         <div className="grid gap-3.5 sm:grid-cols-2">
           <Input label="Start date" id="pj-start" hint="Optional" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           <Input label="End date" id="pj-end" hint="Optional" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />

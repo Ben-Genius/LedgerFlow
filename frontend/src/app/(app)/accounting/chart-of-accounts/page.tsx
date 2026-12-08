@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, Menu, MenuItem, PageHeader, SearchInput, Skeleton, Tabs } from "@/components/ui/misc";
-import { Table, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Table, TBody, Td, Th, THead, Tr, TableEmpty, Pagination } from "@/components/ui/table";
+import { usePaged } from "@/lib/hooks/use-paged";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { LedgerAccountModal } from "@/components/finance/ledger-account-modal";
 import { TYPE_META } from "@/lib/account-types";
@@ -58,6 +59,7 @@ export default function ChartOfAccountsPage() {
     walk(null, 0);
     return output;
   }, [list.data, type, search]);
+  const paged = usePaged(rows, 50, `${type}|${search}|${includeArchived}`);
 
   if (!ready) return <NoCompany />;
   const canManage = can("accounting.manage");
@@ -151,7 +153,7 @@ export default function ChartOfAccountsPage() {
                 ? Array.from({ length: 8 }).map((_, index) => (
                     <Tr key={index}><Td colSpan={6}><Skeleton className="h-5 w-full" /></Td></Tr>
                   ))
-                : rows.map(({ account, depth }) => {
+                : paged.items.map(({ account, depth }) => {
                     const meta = TYPE_META[account.type];
                     return (
                       <Tr key={account.id} className={cn(!account.isPostable && "bg-surface-2/40")}>
@@ -212,6 +214,7 @@ export default function ChartOfAccountsPage() {
             </TBody>
           </Table>
         )}
+        {rows.length ? <Pagination page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} noun="accounts" /> : null}
       </Card>
 
       {!list.isLoading && all.length === 0 ? (

@@ -14,6 +14,7 @@ import { journalsApi } from "@/lib/api/endpoints";
 import type { LedgerAccount } from "@/lib/api/types";
 import { formatMoney, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SearchSelect } from "@/components/ui/search-select";
 
 interface Line {
   key: number;
@@ -224,18 +225,15 @@ export function JournalModal({
                   index > 0 && "border-t border-line/70",
                 )}
               >
-                <select
+                <SearchSelect
+                  size="sm"
+                  aria-label="Account"
                   value={line.accountId}
-                  onChange={(event) => update(line.key, { accountId: event.target.value })}
-                  className="h-8.5 w-full rounded-lg border border-line bg-surface px-2 text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-                >
-                  <option value="">Choose account…</option>
-                  {accounts.map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.code} · {account.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(accountId) => update(line.key, { accountId })}
+                  placeholder="Choose account…"
+                  searchPlaceholder="Search by name or code"
+                  options={accounts.map((account) => ({ value: account.id, label: `${account.code} · ${account.name}` }))}
+                />
                 <input
                   value={line.description}
                   onChange={(event) => update(line.key, { description: event.target.value })}

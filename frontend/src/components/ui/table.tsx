@@ -1,5 +1,6 @@
 import type { ReactNode, TableHTMLAttributes, ThHTMLAttributes, TdHTMLAttributes, HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 /**
  * Horizontal scroll on narrow screens. With `scroll`, long tables also scroll inside
@@ -115,5 +116,46 @@ export function TableEmpty({
         {children}
       </td>
     </tr>
+  );
+}
+
+/** Footer pager for a table: "1–25 of 80" with Previous / Next. Buttons hide when everything fits on one page. */
+export function Pagination({
+  page,
+  pageSize,
+  total,
+  onPageChange,
+  noun = "results",
+  bordered = true,
+  className,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  noun?: string;
+  /** Top border and card padding, for sitting at the foot of a Card. */
+  bordered?: boolean;
+  className?: string;
+}) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.min(Math.max(1, page), pages);
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-3 text-[12px] text-muted",
+        bordered && "border-t border-line px-5 py-3",
+        className,
+      )}
+    >
+      <span>{total === 0 ? `No ${noun}` : `${(current - 1) * pageSize + 1}–${Math.min(current * pageSize, total)} of ${total}`}</span>
+      {pages > 1 ? (
+        <div className="flex items-center gap-1.5">
+          <Button size="sm" variant="secondary" disabled={current <= 1} onClick={() => onPageChange(current - 1)}>Previous</Button>
+          <span className="px-2 text-faint">Page {current} of {pages}</span>
+          <Button size="sm" variant="secondary" disabled={current >= pages} onClick={() => onPageChange(current + 1)}>Next</Button>
+        </div>
+      ) : null}
+    </div>
   );
 }
