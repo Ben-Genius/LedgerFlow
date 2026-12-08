@@ -103,6 +103,25 @@ export const SYSTEM_ROLES: readonly SystemRoleDefinition[] = [
     permissions: [...VIEW, 'transactions.approve', 'payments.approve'],
   },
   {
+    // Keep in step with the backfill in migration 20261208130000_data_entry_role.
+    key: 'data_entry',
+    name: 'Data entry',
+    description: 'Records transactions as drafts for someone else to post; no reports or team access',
+    permissions: [
+      'accounts.view',
+      'transactions.view',
+      'transactions.create',
+      // The transaction form lists ledger accounts to categorise against.
+      'accounting.view',
+      'projects.view',
+      'receivables.view',
+      'payables.view',
+      'payments.request',
+      'documents.view',
+      'documents.manage',
+    ],
+  },
+  {
     key: 'viewer',
     name: 'Viewer',
     description: 'Read-only access',

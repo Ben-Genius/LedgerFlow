@@ -76,9 +76,9 @@ describe('Team & roles (e2e)', () => {
     await app.close();
   });
 
-  it('lists the five system roles in order, with grouped permissions', async () => {
+  it('lists the six system roles in order, with grouped permissions', async () => {
     const res = await call(a, 'get', '/team/roles').expect(200);
-    expect(res.body.roles.map((r: { key: string }) => r.key)).toEqual(['owner', 'admin', 'accountant', 'approver', 'viewer']);
+    expect(res.body.roles.map((r: { key: string }) => r.key)).toEqual(['owner', 'admin', 'accountant', 'approver', 'data_entry', 'viewer']);
     expect(res.body.roles[0]).toMatchObject({ memberCount: 1, assignable: true });
     expect(res.body.groups.length).toBeGreaterThan(3);
   });
@@ -176,6 +176,19 @@ describe('Team & roles (e2e)', () => {
 
     await call(a, 'patch', `/team/members/${row.id}`).send({ status: 'ACTIVE' }).expect(204);
     await call(sam, 'get', '/team/members').expect(200);
+  });
+
+  it('gives data entry staff drafts only: no posting, reports or team', async () => {
+    const { token } = await invite(a, { email: mail('clerk'), fullName: 'Cleo Clerk', roleId: roleIds.data_entry });
+    const res = await accept(token, { password: PASSWORD });
+    const clerk = { token: res.body.accessToken, orgId: a.orgId };
+    const entity = `/legal-entities/${a.entityId}`;
+
+    await call(clerk, 'get', `${entity}/transactions`).expect(200);
+    await call(clerk, 'get', `${entity}/accounts`).expect(200);
+    await call(clerk, 'post', `${entity}/transactions/${a.entityId}/post`).expect(403);
+    await call(clerk, 'get', `${entity}/reports/trial-balance`).expect(403);
+    await call(clerk, 'get', '/team/members').expect(403);
   });
 
   it('keeps each organisation’s team private', async () => {
