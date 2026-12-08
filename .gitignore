@@ -19,3 +19,6 @@ backend/src/generated/
 # OS / editor
 .DS_Store
 *.log
+
+# pnpm workspace: npm lockfiles in packages break installs on Vercel/Render
+package-lock.json
