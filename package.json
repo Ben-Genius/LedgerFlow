@@ -1,0 +1,26 @@
+{
+  "name": "ledgerflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LedgerFlow — financial management and project accounting platform",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter frontend --filter backend run dev",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "dev:backend": "pnpm --filter backend start:dev",
+    "build": "pnpm --filter backend build && pnpm --filter frontend build",
+    "test": "pnpm --filter backend test",
+    "test:e2e": "pnpm --filter backend test:e2e",
+    "lint": "pnpm -r --if-present lint",
+    "db:generate": "pnpm --filter backend db:generate",
+    "db:migrate": "pnpm --filter backend db:migrate",
+    "db:deploy": "pnpm --filter backend db:deploy",
+    "db:status": "pnpm --filter backend db:status",
+    "db:studio": "pnpm --filter backend db:studio",
+    "db:app-role": "pnpm --filter backend db:app-role"
+  },
+  "packageManager": "pnpm@11.20.0"
+}

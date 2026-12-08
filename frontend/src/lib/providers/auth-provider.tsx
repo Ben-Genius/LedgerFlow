@@ -1,0 +1,136 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { authApi } from "@/lib/api/endpoints";
+import {
+  getAccessToken,
+  refreshSession,
+  setAccessToken,
+} from "@/lib/api/client";
+import type { LoginInput, MeResponse, RegisterInput } from "@/lib/api/types";
+
+type Status = "loading" | "authenticated" | "unauthenticated";
+
+interface AuthContextValue {
+  status: Status;
+  me: MeResponse | null;
+  signIn: (input: LoginInput) => Promise<void>;
+  signUp: (input: RegisterInput) => Promise<void>;
+  signOut: () => Promise<void>;
+  reloadMe: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<Status>("loading");
+  const [me, setMe] = useState<MeResponse | null>(null);
+
+  const loadMe = useCallback(async () => {
+    const response = await authApi.me();
+    setMe(response);
+    setStatus("authenticated");
+    return response;
+  }, []);
+
+  // A reload keeps the refresh cookie, not the access token.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const token = getAccessToken() ?? (await refreshSession());
+        if (!token) {
+          if (!cancelled) setStatus("unauthenticated");
+          return;
+        }
+        const response = await authApi.me();
+        if (cancelled) return;
+        setMe(response);
+        setStatus("authenticated");
+      } catch {
+        if (!cancelled) {
+          setAccessToken(null);
+          setMe(null);
+          setStatus("unauthenticated");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onSignedOut = () => {
+      setAccessToken(null);
+      setMe(null);
+      setStatus("unauthenticated");
+    };
+    window.addEventListener("lf:signed-out", onSignedOut);
+    return () => window.removeEventListener("lf:signed-out", onSignedOut);
+  }, []);
+
+  const signIn = useCallback(
+    async (input: LoginInput) => {
+      const tokens = await authApi.login(input);
+      setAccessToken(tokens.accessToken);
+      try {
+        await loadMe();
+      } catch (error) {
+        setAccessToken(null);
+        throw error;
+      }
+    },
+    [loadMe],
+  );
+
+  const signUp = useCallback(
+    async (input: RegisterInput) => {
+      const tokens = await authApi.register(input);
+      setAccessToken(tokens.accessToken);
+      try {
+        await loadMe();
+      } catch (error) {
+        setAccessToken(null);
+        throw error;
+      }
+    },
+    [loadMe],
+  );
+
+  const signOut = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // The session may already be gone; clearing locally is enough.
+    }
+    setAccessToken(null);
+    setMe(null);
+    setStatus("unauthenticated");
+  }, []);
+
+  const reloadMe = useCallback(async () => {
+    await loadMe();
+  }, [loadMe]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({ status, me, signIn, signUp, signOut, reloadMe }),
+    [status, me, signIn, signUp, signOut, reloadMe],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used inside <AuthProvider>");
+  return context;
+}
