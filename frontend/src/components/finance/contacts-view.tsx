@@ -1,5 +1,6 @@
 "use client";
 
+import { useOpenFromQuery } from "@/lib/hooks/use-open-from-query";
 import { useMemo, useState } from "react";
 import { ArchiveRestore, Mail, MoreHorizontal, Pencil, Phone, Plus, UserPlus, Users } from "lucide-react";
 import { useOrg } from "@/lib/providers/org-provider";
@@ -22,7 +23,7 @@ export function ContactsView({ role }: { role: "customer" | "supplier" }) {
   const entityId = entity?.id ?? null;
   const [search, setSearch] = useState("");
   const [includeArchived, setIncludeArchived] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, closeModal, setModalOpen] = useOpenFromQuery();
   const [editing, setEditing] = useState<Contact | null>(null);
 
   const list = useApi<Contact[]>(
@@ -166,7 +167,7 @@ export function ContactsView({ role }: { role: "customer" | "supplier" }) {
                         {canManage ? (
                           <Menu
                             trigger={
-                              <button className="rounded-[6px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Contact actions">
+                              <button className="rounded-[4px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Contact actions">
                                 <MoreHorizontal className="size-4" />
                               </button>
                             }
@@ -217,7 +218,7 @@ export function ContactsView({ role }: { role: "customer" | "supplier" }) {
 
       <ContactModal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => { closeModal(); setEditing(null); }}
         contact={editing}
         role={role}
         onSaved={() => list.mutate()}

@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, Menu, MenuItem, Money, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
-import { Select, Field } from "@/components/ui/input";
+import { Select, Field, inputClass as sharedInputClass } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Table, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
 import { TransactionStatusBadge } from "@/components/finance/status";
@@ -262,14 +262,14 @@ export default function TransactionsPage() {
               type="date"
               value={from}
               onChange={(event) => { setFrom(event.target.value); setPage(1); }}
-              className="h-8 rounded-[7px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+              className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
             />
             <span className="text-faint">to</span>
             <input
               type="date"
               value={to}
               onChange={(event) => { setTo(event.target.value); setPage(1); }}
-              className="h-8 rounded-[7px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+              className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
             />
           </div>
         </CardBody>
@@ -324,7 +324,7 @@ export default function TransactionsPage() {
                       <Td onClick={(event) => event.stopPropagation()}>
                         <Menu
                           trigger={
-                            <button className="rounded-[6px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Actions">
+                            <button className="rounded-[4px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Actions">
                               <MoreHorizontal className="size-4" />
                             </button>
                           }
@@ -405,7 +405,7 @@ export default function TransactionsPage() {
       >
         {selected ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-[12px] border border-line bg-surface-2 px-4 py-3">
+            <div className="flex items-center justify-between rounded-[4px] border border-line bg-surface-2 px-4 py-3">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.07em] text-faint">Amount</p>
                 <p className="money mt-0.5 text-[24px] font-semibold tracking-[-0.02em]">{formatMoney(selected.amount, currency)}</p>
@@ -430,7 +430,7 @@ export default function TransactionsPage() {
               ))}
             </dl>
             {selected.voidReason ? (
-              <div className="rounded-[9px] border border-line bg-surface-2 px-3 py-2 text-[12.5px]">
+              <div className="rounded-[4px] border border-line bg-surface-2 px-3 py-2 text-[12.5px]">
                 <span className="text-faint">Void reason: </span>
                 {selected.voidReason}
               </div>
@@ -456,7 +456,7 @@ export default function TransactionsPage() {
         }
       >
         <div className="space-y-3.5">
-          {actionError ? <p className="rounded-[8px] bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{actionError}</p> : null}
+          {actionError ? <p className="rounded-[4px] bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{actionError}</p> : null}
           <Field label="Reason" htmlFor="void-reason" required>
             <textarea
               id="void-reason"
@@ -473,7 +473,7 @@ export default function TransactionsPage() {
               type="date"
               value={voidDate}
               onChange={(event) => setVoidDate(event.target.value)}
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none"
+              className={sharedInputClass}
             />
           </Field>
         </div>

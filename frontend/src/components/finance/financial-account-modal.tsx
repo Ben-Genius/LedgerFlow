@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Field, Select, Switch } from "@/components/ui/input";
+import { Field, Select, Switch, inputClass as sharedInputClass, controlClass as sharedControlClass } from "@/components/ui/input";
 import { useOrg } from "@/lib/providers/org-provider";
 import { useToast } from "@/lib/providers/toast-provider";
 import { errorMessage } from "@/lib/hooks/use-api";
@@ -115,7 +115,7 @@ export function FinancialAccountModal({
     >
       <form id="financial-account-form" onSubmit={submit} className="space-y-3.5">
         {error ? (
-          <div className="rounded-[9px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-[4px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
         <Field label="Account name" htmlFor="fa-name" required>
           <input
@@ -124,7 +124,7 @@ export function FinancialAccountModal({
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Ecobank current account"
-            className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+            className={sharedInputClass}
           />
         </Field>
         <div className="grid gap-3.5 sm:grid-cols-2">
@@ -146,7 +146,7 @@ export function FinancialAccountModal({
               value={institution}
               onChange={(event) => setInstitution(event.target.value)}
               placeholder="Ecobank Ghana"
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
         </div>
@@ -157,7 +157,7 @@ export function FinancialAccountModal({
               value={number}
               onChange={(event) => setNumber(event.target.value)}
               placeholder="0123456789"
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
           {!editing ? (
@@ -168,7 +168,7 @@ export function FinancialAccountModal({
                 value={opening}
                 onChange={(event) => setOpening(event.target.value.replace(/[^0-9.-]/g, ""))}
                 placeholder="0.00"
-                className="money h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+                className={`${sharedControlClass} money px-3`}
               />
             </Field>
           ) : (
@@ -184,7 +184,7 @@ export function FinancialAccountModal({
               type="date"
               value={openingDate}
               onChange={(event) => setOpeningDate(event.target.value)}
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none"
+              className={sharedInputClass}
             />
           </Field>
         ) : null}

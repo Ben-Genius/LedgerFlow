@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/input";
+import { Field, inputClass as sharedInputClass } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/misc";
 import { useOrg } from "@/lib/providers/org-provider";
@@ -174,7 +174,7 @@ export function JournalModal({
     >
       <form onSubmit={submitEvent} className="space-y-4">
         {error ? (
-          <div className="rounded-[9px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-[4px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
         <div className="grid gap-3.5 sm:grid-cols-[150px_1fr_180px]">
           <Field label="Date" htmlFor="j-date" required>
@@ -183,7 +183,7 @@ export function JournalModal({
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
           <Field label="Description" htmlFor="j-description" required>
@@ -193,7 +193,7 @@ export function JournalModal({
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Depreciation for November"
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
           <Field label="Reference" htmlFor="j-reference" hint="Optional">
@@ -202,12 +202,12 @@ export function JournalModal({
               value={reference}
               onChange={(event) => setReference(event.target.value)}
               placeholder="JNL-001"
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
         </div>
 
-        <div className="overflow-x-auto rounded-[12px] border border-line">
+        <div className="overflow-x-auto rounded-[4px] border border-line">
           <div className="min-w-[720px]">
             <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_110px_110px_36px] items-center gap-2 border-b border-line bg-surface-2/60 px-3 py-2 text-[10.5px] font-medium uppercase tracking-[0.06em] text-faint">
               <span>Account</span>
@@ -227,7 +227,7 @@ export function JournalModal({
                 <select
                   value={line.accountId}
                   onChange={(event) => update(line.key, { accountId: event.target.value })}
-                  className="h-8.5 w-full rounded-[7px] border border-line bg-surface px-2 text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                  className="h-8.5 w-full rounded-[4px] border border-line bg-surface px-2 text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                 >
                   <option value="">Choose account…</option>
                   {accounts.map((account) => (
@@ -240,28 +240,28 @@ export function JournalModal({
                   value={line.description}
                   onChange={(event) => update(line.key, { description: event.target.value })}
                   placeholder="Optional"
-                  className="h-8.5 w-full rounded-[7px] border border-line bg-surface px-2 text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                  className="h-8.5 w-full rounded-[4px] border border-line bg-surface px-2 text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                 />
                 <input
                   inputMode="decimal"
                   value={line.debit}
                   onChange={(event) => update(line.key, { debit: event.target.value.replace(/[^0-9.]/g, ""), credit: "" })}
                   placeholder="0.00"
-                  className="money h-8.5 w-full rounded-[7px] border border-line bg-surface px-2 text-right text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                  className="money h-8.5 w-full rounded-[4px] border border-line bg-surface px-2 text-right text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                 />
                 <input
                   inputMode="decimal"
                   value={line.credit}
                   onChange={(event) => update(line.key, { credit: event.target.value.replace(/[^0-9.]/g, ""), debit: "" })}
                   placeholder="0.00"
-                  className="money h-8.5 w-full rounded-[7px] border border-line bg-surface px-2 text-right text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                  className="money h-8.5 w-full rounded-[4px] border border-line bg-surface px-2 text-right text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                 />
                 <button
                   type="button"
                   onClick={() => removeLine(line.key)}
                   disabled={lines.length <= 2}
                   aria-label="Remove line"
-                  className="rounded-[6px] p-1.5 text-faint hover:bg-danger-soft hover:text-danger disabled:opacity-30"
+                  className="rounded-[4px] p-1.5 text-faint hover:bg-danger-soft hover:text-danger disabled:opacity-30"
                 >
                   <Trash2 className="size-3.5" />
                 </button>
@@ -271,7 +271,7 @@ export function JournalModal({
               <button
                 type="button"
                 onClick={addLine}
-                className="inline-flex items-center gap-1.5 rounded-[7px] px-2 py-1 text-[12px] font-medium text-primary transition-colors hover:bg-primary-soft"
+                className="inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 text-[12px] font-medium text-primary transition-colors hover:bg-primary-soft"
               >
                 <Plus className="size-3.5" />
                 Add line

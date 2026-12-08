@@ -209,7 +209,7 @@ export function InvoicesView({ direction }: { direction: InvoiceDirection }) {
               <option value="PAID">Paid</option>
               <option value="VOIDED">Voided</option>
             </Select>
-            <label className="flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-line px-2.5 py-1.5 text-[12px] text-muted">
+            <label className="flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-line px-2.5 py-1.5 text-[12px] text-muted">
               <input
                 type="checkbox"
                 checked={overdue}
@@ -230,14 +230,14 @@ export function InvoicesView({ direction }: { direction: InvoiceDirection }) {
               type="date"
               value={from}
               onChange={(event) => { setFrom(event.target.value); setPage(1); }}
-              className="h-8 rounded-[7px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+              className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
             />
             <span className="text-faint">and</span>
             <input
               type="date"
               value={to}
               onChange={(event) => { setTo(event.target.value); setPage(1); }}
-              className="h-8 rounded-[7px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+              className="h-8 rounded-[4px] border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
             />
           </div>
         </CardBody>
@@ -267,7 +267,7 @@ export function InvoicesView({ direction }: { direction: InvoiceDirection }) {
                     <Tr key={row.id} className="cursor-pointer" onClick={() => setDetailId(row.id)}>
                       <Td>
                         <div className="flex items-center gap-2">
-                          <span className="flex size-7 items-center justify-center rounded-[7px] bg-surface-2 text-faint ring-1 ring-inset ring-line">
+                          <span className="flex size-7 items-center justify-center rounded-[4px] bg-surface-2 text-faint ring-1 ring-inset ring-line">
                             {isInvoice ? <FileText className="size-3.5" /> : <ReceiptText className="size-3.5" />}
                           </span>
                           <div>

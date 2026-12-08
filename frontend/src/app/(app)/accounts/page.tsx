@@ -1,5 +1,6 @@
 "use client";
 
+import { useOpenFromQuery } from "@/lib/hooks/use-open-from-query";
 import { useMemo, useState } from "react";
 import {
   ArchiveRestore,
@@ -43,7 +44,7 @@ export default function AccountsPage() {
   const toast = useToast();
   const entityId = entity?.id ?? null;
   const [includeArchived, setIncludeArchived] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, closeModal, setModalOpen] = useOpenFromQuery();
   const [editing, setEditing] = useState<FinancialAccount | null>(null);
 
   const list = useApi<FinancialAccount[]>(
@@ -102,7 +103,6 @@ export default function AccountsPage() {
 
       <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
         <Card className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(480px_220px_at_100%_0%,var(--primary-soft),transparent_72%)]" />
           <CardBody className="relative">
             <p className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-faint">
               Total cash position
@@ -208,7 +208,7 @@ export default function AccountsPage() {
                     <CardBody className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex size-9 items-center justify-center rounded-[10px] bg-surface-2 text-muted ring-1 ring-inset ring-line">
+                          <span className="flex size-9 items-center justify-center rounded-[4px] bg-surface-2 text-muted ring-1 ring-inset ring-line">
                             <Icon className="size-4" />
                           </span>
                           <div>
@@ -222,7 +222,7 @@ export default function AccountsPage() {
                         {canManage ? (
                           <Menu
                             trigger={
-                              <button className="rounded-[6px] p-1 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Account actions">
+                              <button className="rounded-[4px] p-1 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Account actions">
                                 <MoreHorizontal className="size-4" />
                               </button>
                             }
@@ -257,7 +257,7 @@ export default function AccountsPage() {
 
       <FinancialAccountModal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => { closeModal(); setEditing(null); }}
         account={editing}
         onSaved={() => list.mutate()}
       />

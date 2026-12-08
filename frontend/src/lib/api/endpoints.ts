@@ -22,6 +22,8 @@ import type {
   LoginResponse,
   MeResponse,
   Paged,
+  Project,
+  CreateProjectInput,
   RecordPaymentInput,
   RegisterInput,
   RegisterResponse,
@@ -405,6 +407,28 @@ export interface AuditFilters {
 export const auditApi = {
   list: (org: string, filters: AuditFilters = {}) =>
     api<Paged<AuditLog>>(`/audit-logs${query({ ...filters })}`, {
+      organisationId: org,
+    }),
+};
+
+// ── Projects ─────────────────────────────────────────────────────────────────
+
+export const projectsApi = {
+  create: (org: string, entity: string, input: CreateProjectInput) =>
+    api<Project>(`/legal-entities/${entity}/projects`, {
+      method: "POST",
+      json: input,
+      organisationId: org,
+    }),
+  update: (
+    org: string,
+    entity: string,
+    id: string,
+    input: Partial<CreateProjectInput> & { status?: Project["status"] },
+  ) =>
+    api<Project>(`/legal-entities/${entity}/projects/${id}`, {
+      method: "PATCH",
+      json: input,
       organisationId: org,
     }),
 };

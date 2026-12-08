@@ -58,7 +58,7 @@ export function Modal({
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-6">
       <div
-        className="animate-fade absolute inset-0 bg-[rgba(8,13,11,0.42)] backdrop-blur-[2px]"
+        className="animate-fade absolute inset-0 bg-[rgba(7,11,20,0.42)]"
         onClick={onClose}
         aria-hidden
       />
@@ -77,7 +77,7 @@ export function Modal({
         {(title || description) && (
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div className="min-w-0">
-              {title ? <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2> : null}
+              {title ? <h2 className="font-serif text-[18px] font-semibold">{title}</h2> : null}
               {description ? (
                 <p className="mt-1 text-[13px] leading-5 text-muted">{description}</p>
               ) : null}
@@ -85,7 +85,7 @@ export function Modal({
             <button
               onClick={onClose}
               aria-label="Close"
-              className="-mr-1 rounded-[8px] p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-foreground"
+              className="-mr-1 rounded-[4px] p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-foreground"
             >
               <X className="size-4" />
             </button>

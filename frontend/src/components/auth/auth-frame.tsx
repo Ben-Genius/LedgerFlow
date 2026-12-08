@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { Brand } from "@/components/shell/app-shell";
 
 const POINTS = [
@@ -21,79 +21,76 @@ export function AuthFrame({
   useEffect(() => setYear(new Date().getFullYear()), []);
 
   return (
-    <div className="app-canvas grid min-h-screen lg:grid-cols-[1.02fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-[#0b1511] text-white lg:flex lg:flex-col lg:justify-between">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(720px 420px at 88% 4%, rgba(79,209,165,0.16), transparent 70%), radial-gradient(600px 380px at -10% 92%, rgba(224,180,92,0.12), transparent 70%)",
-          }}
-        />
-        <div className="relative px-10 pt-9 xl:px-14">
+    <div className="grid min-h-screen bg-surface lg:grid-cols-[1fr_1fr]">
+      <aside className="hidden bg-chrome text-chrome-foreground lg:flex lg:flex-col lg:justify-between">
+        <div className="px-10 pt-9 xl:px-14">
           <Brand inverted />
         </div>
 
-        <div className="relative px-10 xl:px-14">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11.5px] text-white/70">
-            <Sparkles className="size-3 text-[#4fd1a5]" />
-            Built for multi-company finance teams
+        <div className="px-10 xl:px-14">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-chrome-muted">
+            Accounting for Ghanaian businesses
           </p>
-          <h1 className="max-w-[17ch] text-[42px] font-semibold leading-[1.04] tracking-[-0.035em] xl:text-[48px]">
-            A quieter way to close the books.
+          <h1 className="mt-3 max-w-[18ch] font-serif text-[40px] font-semibold leading-[1.1] xl:text-[46px]">
+            Books that balance, every time.
           </h1>
-          <p className="mt-4 max-w-[40ch] text-[14.5px] leading-6 text-white/55">
-            LedgerFlow keeps cash, customers, suppliers and the general ledger in
-            one precise place — so month-end feels less like archaeology.
+          <p className="mt-4 max-w-[42ch] text-[14.5px] leading-6 text-chrome-muted">
+            Cash, customers, suppliers and the general ledger in one double-entry record,
+            with every posting traceable to who made it.
           </p>
 
-          <ul className="mt-8 space-y-3">
+          <ul className="mt-7 space-y-2.5">
             {POINTS.map((point) => (
-              <li key={point} className="flex items-start gap-2.5 text-[13.5px] text-white/70">
-                <span className="mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full bg-[#4fd1a5]/15 text-[#4fd1a5]">
-                  <Check className="size-3" strokeWidth={3} />
-                </span>
+              <li key={point} className="flex items-start gap-2.5 text-[13.5px] text-chrome-foreground/85">
+                <Check className="mt-0.5 size-4 shrink-0 text-chrome-muted" strokeWidth={2.5} />
                 {point}
               </li>
             ))}
           </ul>
 
-          <div className="mt-10 max-w-md rounded-[18px] border border-white/10 bg-white/[0.04] p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)] backdrop-blur">
-            <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.09em] text-white/40">
-              <span>Trial balance</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4fd1a5]/12 px-2 py-0.5 text-[10px] tracking-normal text-[#7fe3c0]">
-                <span className="size-1.5 rounded-full bg-[#4fd1a5]" />
-                Balanced
-              </span>
-            </div>
-            <div className="mt-4 space-y-2.5 text-[13px]">
-              {[
-                ["Cash and bank", "₵ 84,250.00"],
-                ["Accounts receivable", "₵ 26,480.00"],
-                ["Accounts payable", "₵ 12,940.00"],
-                ["Revenue (year to date)", "₵ 218,700.00"],
-              ].map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-4">
-                  <span className="text-white/55">{label}</span>
-                  <span className="font-mono text-[12.5px] tabular-nums text-white/85">{value}</span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[11px] text-white/40">
-              <span className="inline-flex items-center gap-1.5">
-                <Lock className="size-3" />
-                Period locked · Nov 2026
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="size-3" />
-                Audit trail on
-              </span>
-            </div>
-          </div>
+          {/* A page from the ledger: ruled lines, a double rule under the total. */}
+          <figure className="mt-10 max-w-md rounded-[2px] bg-[#fbfaf6] p-5 text-[#14213d]">
+            <figcaption className="flex items-baseline justify-between border-b-2 border-[#14213d] pb-2">
+              <span className="font-serif text-[15px] font-semibold">Trial balance</span>
+              <span className="text-[11px] uppercase tracking-[0.08em] text-[#4a5570]">30 Nov 2026</span>
+            </figcaption>
+            <table className="mt-1 w-full text-[13px]">
+              <thead>
+                <tr className="text-[10.5px] uppercase tracking-[0.08em] text-[#4a5570]">
+                  <th className="py-1.5 text-left font-semibold">Account</th>
+                  <th className="py-1.5 text-right font-semibold">Debit</th>
+                  <th className="py-1.5 text-right font-semibold">Credit</th>
+                </tr>
+              </thead>
+              <tbody className="money">
+                {[
+                  ["Cash and bank", "84,250.00", ""],
+                  ["Accounts receivable", "26,480.00", ""],
+                  ["Accounts payable", "", "12,940.00"],
+                  ["Revenue", "", "97,790.00"],
+                ].map(([label, debit, credit]) => (
+                  <tr key={label} className="border-t border-[#dfe3ea]">
+                    <td className="py-1.5">{label}</td>
+                    <td className="py-1.5 text-right">{debit}</td>
+                    <td className="py-1.5 text-right">{credit}</td>
+                  </tr>
+                ))}
+                <tr className="border-t border-[#14213d] font-semibold">
+                  <td className="pt-1.5">Total</td>
+                  <td className="border-b-[3px] border-double border-[#14213d] pt-1.5 text-right">110,730.00</td>
+                  <td className="border-b-[3px] border-double border-[#14213d] pt-1.5 text-right">110,730.00</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="mt-3 flex items-center gap-1.5 text-[11px] text-[#4a5570]">
+              <Lock className="size-3" />
+              Period locked · audit trail on
+            </p>
+          </figure>
         </div>
 
-        <div className="relative px-10 pb-9 pt-8 text-[11.5px] text-white/35 xl:px-14">
-          © {year ?? 2026} LedgerFlow. Double-entry, without the double work.
+        <div className="px-10 pb-9 pt-8 text-[11.5px] text-chrome-muted xl:px-14">
+          © {year ?? 2026} LedgerFlow. Double-entry bookkeeping.
         </div>
       </aside>
 

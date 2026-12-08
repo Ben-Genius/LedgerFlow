@@ -30,12 +30,37 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * The last profile seen on this device. A reload renders the workspace from it at once while
+ * the session refresh runs; if the refresh fails the user is signed out as before.
+ */
+const ME_CACHE_KEY = "lf:me";
+
+function readCachedMe(): MeResponse | null {
+  try {
+    const raw = window.localStorage.getItem(ME_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as MeResponse) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedMe(me: MeResponse | null): void {
+  try {
+    if (me) window.localStorage.setItem(ME_CACHE_KEY, JSON.stringify(me));
+    else window.localStorage.removeItem(ME_CACHE_KEY);
+  } catch {
+    // Storage can be unavailable (private mode); the cache is only a speed-up.
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [me, setMe] = useState<MeResponse | null>(null);
 
   const loadMe = useCallback(async () => {
     const response = await authApi.me();
+    writeCachedMe(response);
     setMe(response);
     setStatus("authenticated");
     return response;
@@ -44,20 +69,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // A reload keeps the refresh cookie, not the access token.
   useEffect(() => {
     let cancelled = false;
+    const cached = getAccessToken() ? null : readCachedMe();
+    if (cached) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
+      setMe(cached);
+      setStatus("authenticated");
+    }
     (async () => {
       try {
         const token = getAccessToken() ?? (await refreshSession());
         if (!token) {
-          if (!cancelled) setStatus("unauthenticated");
+          if (!cancelled) {
+            writeCachedMe(null);
+            setMe(null);
+            setStatus("unauthenticated");
+          }
           return;
         }
         const response = await authApi.me();
         if (cancelled) return;
+        writeCachedMe(response);
         setMe(response);
         setStatus("authenticated");
       } catch {
         if (!cancelled) {
           setAccessToken(null);
+          writeCachedMe(null);
           setMe(null);
           setStatus("unauthenticated");
         }
@@ -71,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onSignedOut = () => {
       setAccessToken(null);
+      writeCachedMe(null);
       setMe(null);
       setStatus("unauthenticated");
     };
@@ -113,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The session may already be gone; clearing locally is enough.
     }
     setAccessToken(null);
+    writeCachedMe(null);
     setMe(null);
     setStatus("unauthenticated");
   }, []);

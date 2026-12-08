@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { ProjectSelect } from "@/components/finance/project-select";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, Select } from "@/components/ui/input";
+import { Checkbox, Field, Select, inputClass as sharedInputClass } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/misc";
 import { useOrg } from "@/lib/providers/org-provider";
@@ -53,6 +54,7 @@ export function InvoiceModal({
   const [dueDate, setDueDate] = useState(addDaysIso(todayIso(), 30));
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
+  const [projectId, setProjectId] = useState("");
   const [issue, setIssue] = useState(true);
   const [lines, setLines] = useState<Line[]>([
     { key: 1, description: "", accountId: "", quantity: "1", unitPrice: "" },
@@ -92,6 +94,7 @@ export function InvoiceModal({
       setDueDate(invoice.dueDate);
       setReference(invoice.reference ?? "");
       setNotes(invoice.notes ?? "");
+      setProjectId(invoice.lines[0]?.projectId ?? "");
       setIssue(false);
       setLines(
         invoice.lines.map((line) => ({
@@ -109,6 +112,7 @@ export function InvoiceModal({
       setDueDate(addDaysIso(todayIso(), 30));
       setReference("");
       setNotes("");
+      setProjectId("");
       setIssue(can(managePermission));
       setLines([{ key: 1, description: "", accountId: "", quantity: "1", unitPrice: "" }]);
       setNextKey(2);
@@ -176,6 +180,7 @@ export function InvoiceModal({
         accountId: line.accountId,
         quantity: line.quantity || "1",
         unitPrice: money(Number.parseFloat(line.unitPrice) || 0),
+        projectId: projectId || null,
       }));
       if (invoice) {
         await invoicesApi.update(organisation.id, entity.id, direction, invoice.id, {
@@ -212,7 +217,7 @@ export function InvoiceModal({
   }
 
   const inputClass =
-    "h-8.5 w-full rounded-[7px] border border-line bg-surface px-2 text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
+    "h-8.5 w-full rounded-[4px] border border-line bg-surface px-2 text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
 
   return (
     <Modal
@@ -242,7 +247,7 @@ export function InvoiceModal({
     >
       <div className="space-y-4">
         {error ? (
-          <div className="rounded-[9px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-[4px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
 
         <div className="grid gap-3.5 sm:grid-cols-2">
@@ -266,7 +271,7 @@ export function InvoiceModal({
                 type="date"
                 value={issueDate}
                 onChange={(event) => setIssueDate(event.target.value)}
-                className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+                className={sharedInputClass}
               />
             </Field>
             <Field label="Due date" htmlFor="inv-due" required>
@@ -275,7 +280,7 @@ export function InvoiceModal({
                 type="date"
                 value={dueDate}
                 onChange={(event) => setDueDate(event.target.value)}
-                className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+                className={sharedInputClass}
               />
             </Field>
           </div>
@@ -288,7 +293,7 @@ export function InvoiceModal({
               value={reference}
               onChange={(event) => setReference(event.target.value)}
               placeholder={direction === "invoices" ? "PO number or client ref" : "Supplier invoice no."}
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
           <Field label="Notes" htmlFor="inv-notes" hint="Optional">
@@ -297,12 +302,19 @@ export function InvoiceModal({
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="Shown on the document"
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
         </div>
 
-        <div className="overflow-x-auto rounded-[12px] border border-line">
+        <ProjectSelect
+          open={open}
+          value={projectId}
+          onChange={setProjectId}
+          hint={`Optional · tags every line of this ${noun} to a project`}
+        />
+
+        <div className="overflow-x-auto rounded-[4px] border border-line">
           <div className="min-w-[720px]">
             <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_80px_120px_110px_36px] items-center gap-2 border-b border-line bg-surface-2/60 px-3 py-2 text-[10.5px] font-medium uppercase tracking-[0.06em] text-faint">
               <span>Description</span>
@@ -359,7 +371,7 @@ export function InvoiceModal({
                     onClick={() => removeLine(line.key)}
                     disabled={lines.length <= 1}
                     aria-label="Remove line"
-                    className="rounded-[6px] p-1.5 text-faint hover:bg-danger-soft hover:text-danger disabled:opacity-30"
+                    className="rounded-[4px] p-1.5 text-faint hover:bg-danger-soft hover:text-danger disabled:opacity-30"
                   >
                     <Trash2 className="size-3.5" />
                   </button>
@@ -370,7 +382,7 @@ export function InvoiceModal({
               <button
                 type="button"
                 onClick={addLine}
-                className="inline-flex items-center gap-1.5 rounded-[7px] px-2 py-1 text-[12px] font-medium text-primary transition-colors hover:bg-primary-soft"
+                className="inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 text-[12px] font-medium text-primary transition-colors hover:bg-primary-soft"
               >
                 <Plus className="size-3.5" /> Add line
               </button>
@@ -383,7 +395,7 @@ export function InvoiceModal({
         </div>
 
         {!editing && can(managePermission) ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line bg-surface-2/60 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-line bg-surface-2/60 px-3.5 py-2.5">
             <Checkbox
               checked={issue}
               onChange={(event) => setIssue(event.target.checked)}

@@ -5,7 +5,7 @@ export function Card({ className, children, ...props }: HTMLAttributes<HTMLDivEl
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-card)] border border-line bg-surface shadow-card",
+        "rounded-[var(--radius-card)] border border-line bg-surface",
         className,
       )}
       {...props}
@@ -31,7 +31,7 @@ export function CardHeader({
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-3 px-5 pt-5", className)}>
       <div className="min-w-0">
-        {title ? <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2> : null}
+        {title ? <h2 className="font-serif text-[17px] font-semibold">{title}</h2> : null}
         {description ? <p className="mt-0.5 text-[13px] text-muted">{description}</p> : null}
         {children}
       </div>

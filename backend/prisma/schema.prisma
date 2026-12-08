@@ -15,6 +15,9 @@ generator client {
   output              = "../src/generated/prisma"
   moduleFormat        = "esm"
   importFileExtension = "js"
+  // One SQL query per nested read instead of one per relation level: each round trip to
+  // the London database costs ~115 ms.
+  previewFeatures     = ["relationJoins"]
 }
 
 datasource db {

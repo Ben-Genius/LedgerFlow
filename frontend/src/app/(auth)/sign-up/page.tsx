@@ -71,14 +71,14 @@ export default function SignUpPage() {
       }
     >
       <div className="mb-6">
-        <h1 className="text-[26px] font-semibold tracking-[-0.025em]">Start your ledger</h1>
+        <h1 className="font-serif text-[30px] font-semibold">Start your ledger</h1>
         <p className="mt-1.5 text-sm leading-6 text-muted">
           Create a workspace, your first company, and a chart of accounts in one step.
         </p>
       </div>
 
       {error ? (
-        <div className="mb-5 rounded-[10px] border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[13px] leading-5 text-danger">
+        <div className="mb-5 rounded-[4px] border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[13px] leading-5 text-danger">
           {error}
         </div>
       ) : null}
@@ -161,7 +161,7 @@ export default function SignUpPage() {
               type="button"
               onClick={() => setShowPassword((value) => !value)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[6px] p-1.5 text-faint hover:bg-surface-2 hover:text-muted"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[4px] p-1.5 text-faint hover:bg-surface-2 hover:text-muted"
             >
               {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>

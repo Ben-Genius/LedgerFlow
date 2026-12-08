@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarRange,
   FileText,
+  FolderKanban,
   Landmark,
   LayoutDashboard,
   ListTree,
@@ -41,14 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Transactions", href: "/transactions", icon: ArrowLeftRight, permission: "transactions.view" },
       { label: "Accounts", href: "/accounts", icon: Wallet, permission: "accounts.view" },
-    ],
-  },
-  {
-    label: "Accounting",
-    items: [
-      { label: "Chart of accounts", href: "/accounting/chart-of-accounts", icon: ListTree, permission: "accounting.view" },
-      { label: "Journals", href: "/accounting/journals", icon: BookOpen, permission: "accounting.view" },
-      { label: "Periods", href: "/accounting/periods", icon: CalendarRange, permission: "accounting.view" },
+      { label: "Projects", href: "/projects", icon: FolderKanban, permission: "projects.view" },
     ],
   },
   {
@@ -63,6 +57,14 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Bills", href: "/purchases/bills", icon: ReceiptText, permission: "payables.view" },
       { label: "Suppliers", href: "/purchases/suppliers", icon: Building2, permission: "payables.view" },
+    ],
+  },
+  {
+    label: "Accounting",
+    items: [
+      { label: "Chart of accounts", href: "/accounting/chart-of-accounts", icon: ListTree, permission: "accounting.view" },
+      { label: "Journals", href: "/accounting/journals", icon: BookOpen, permission: "accounting.view" },
+      { label: "Periods", href: "/accounting/periods", icon: CalendarRange, permission: "accounting.view" },
     ],
   },
   {

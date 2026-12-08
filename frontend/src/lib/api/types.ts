@@ -337,6 +337,7 @@ export interface InvoiceLineDetail {
   quantity: string;
   unitPrice: string;
   amount: string;
+  projectId: string | null;
 }
 
 export interface InvoicePayment {
@@ -410,6 +411,8 @@ export interface CreateTransactionInput {
   financialAccountId: string;
   categoryAccountId?: string;
   toFinancialAccountId?: string;
+  /** Income and expenses only. */
+  projectId?: string;
   post?: boolean;
 }
 
@@ -471,6 +474,7 @@ export interface CreateInvoiceInput {
     accountId: string;
     quantity: string;
     unitPrice: string;
+    projectId?: string | null;
   }>;
   issue?: boolean;
 }
@@ -489,4 +493,60 @@ export interface RecordPaymentInput {
   paymentDate: string;
   amount: string;
   reference?: string | null;
+}
+
+// ── Projects ─────────────────────────────────────────────────────────────────
+
+export type ProjectStatus = "ACTIVE" | "COMPLETED";
+
+/** Revenue, cost and budget figures come from posted journal lines tagged to the project. */
+export interface ProjectFigures {
+  revenue: string;
+  cost: string;
+  profit: string;
+  marginPercent: string | null;
+  contractValue: string | null;
+  revenueRemaining: string | null;
+  budgetCost: string | null;
+  budgetRemaining: string | null;
+  budgetUsedPercent: string | null;
+}
+
+export interface Project extends ProjectFigures {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  status: ProjectStatus;
+  contact: { id: string; name: string } | null;
+  startDate: string | null;
+  endDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectPnlLine {
+  accountId: string;
+  code: string;
+  name: string;
+  amount: string;
+}
+
+export interface ProjectProfitAndLoss extends ProjectFigures {
+  project: { id: string; code: string; name: string; status: ProjectStatus };
+  from: string | null;
+  to: string | null;
+  revenueByAccount: ProjectPnlLine[];
+  costsByAccount: ProjectPnlLine[];
+}
+
+export interface CreateProjectInput {
+  code: string;
+  name: string;
+  description?: string | null;
+  contactId?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  contractValue?: string | null;
+  budgetCost?: string | null;
 }

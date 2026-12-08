@@ -15,7 +15,7 @@ export function Table({ className, children, ...props }: TableHTMLAttributes<HTM
 
 export function THead({ children }: { children: ReactNode }) {
   return (
-    <thead className="border-b border-line bg-surface-2/60">
+    <thead className="border-b border-line-strong bg-surface-2">
       {children}
     </thead>
   );
@@ -35,7 +35,7 @@ export function Th({
     <th
       scope="col"
       className={cn(
-        "whitespace-nowrap px-4 py-2.5 text-[11.5px] font-medium uppercase tracking-[0.06em] text-faint",
+        "whitespace-nowrap px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted",
         numeric && "text-right",
         className,
       )}
@@ -54,7 +54,7 @@ export function Tr({
   return (
     <tr
       className={cn(
-        "border-b border-line/70 transition-colors last:border-0 hover:bg-surface-2/50",
+        "border-b border-line transition-colors last:border-0 hover:bg-primary-soft/40",
         className,
       )}
       {...props}
@@ -73,7 +73,7 @@ export function Td({
   return (
     <td
       className={cn(
-        "px-4 py-2.5 align-middle",
+        "px-4 py-2 align-middle",
         numeric && "text-right money",
         className,
       )}

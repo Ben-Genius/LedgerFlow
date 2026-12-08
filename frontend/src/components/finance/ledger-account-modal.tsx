@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, Select } from "@/components/ui/input";
+import { Checkbox, Field, Select, inputClass as sharedInputClass, controlClass as sharedControlClass } from "@/components/ui/input";
 import { Switch } from "@/components/ui/input";
 import { useOrg } from "@/lib/providers/org-provider";
 import { useToast } from "@/lib/providers/toast-provider";
@@ -138,7 +138,7 @@ export function LedgerAccountModal({
     >
       <form id="ledger-account-form" onSubmit={submit} className="space-y-3.5">
         {error ? (
-          <div className="rounded-[9px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-[4px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
         <div className="grid gap-3.5 sm:grid-cols-[110px_1fr]">
           <Field label="Code" htmlFor="la-code" required>
@@ -149,7 +149,7 @@ export function LedgerAccountModal({
               value={code}
               onChange={(event) => setCode(event.target.value)}
               placeholder="6100"
-              className="money h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15 disabled:bg-surface-2 disabled:text-muted"
+              className={`${sharedControlClass} money px-3`}
             />
           </Field>
           <Field label="Name" htmlFor="la-name" required>
@@ -159,7 +159,7 @@ export function LedgerAccountModal({
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="Office supplies"
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
         </div>

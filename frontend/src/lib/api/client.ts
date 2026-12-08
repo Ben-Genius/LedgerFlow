@@ -144,6 +144,9 @@ export async function api<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const { method = "GET", json, organisationId, signal, retried } = options;
+  // After a reload the page renders from the cached profile while the session refresh runs;
+  // wait for it rather than sending a request that is sure to get a 401.
+  if (refreshInFlight && !path.startsWith("/auth/")) await refreshInFlight;
   const response = await send(path, {
     method,
     json,

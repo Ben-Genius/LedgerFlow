@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+export const NEW_EVENT = "lf:new";
+
 /**
  * Opens a panel when the URL carries `?new=1`, and cleans the query when the
  * panel closes. Reading `window.location` avoids a Suspense boundary around
@@ -15,6 +17,10 @@ export function useOpenFromQuery(): [boolean, () => void, (open: boolean) => voi
     if (new URLSearchParams(window.location.search).get("new") === "1") {
       setOpen(true);
     }
+    // The Create menu asks the current page directly when it is already showing.
+    const onNew = () => setOpen(true);
+    window.addEventListener(NEW_EVENT, onNew);
+    return () => window.removeEventListener(NEW_EVENT, onNew);
   }, []);
 
   const close = useCallback(() => {

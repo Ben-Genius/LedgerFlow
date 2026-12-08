@@ -28,6 +28,19 @@ export type Tx = Prisma.TransactionClient;
  */
 const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 15_000 } as const;
 
+/**
+ * node-postgres closes idle connections after 10 s by default, so nearly every page visit
+ * paid the ~2 s connection cost again. Keep them for 5 minutes instead.
+ */
+const POOL_OPTIONS = {
+  connectionString: env.DATABASE_URL,
+  max: 10,
+  idleTimeoutMillis: 300_000,
+  connectionTimeoutMillis: 10_000,
+  keepAlive: true,
+} as const;
+const WARM_CONNECTIONS = 4;
+
 @Injectable()
 export class PrismaService
   extends PrismaClient
@@ -36,11 +49,18 @@ export class PrismaService
   private readonly logger = new Logger(PrismaService.name);
 
   constructor() {
-    super({ adapter: new PrismaPg({ connectionString: env.DATABASE_URL }) });
+    super({ adapter: new PrismaPg(POOL_OPTIONS) });
   }
 
   async onModuleInit(): Promise<void> {
     await this.$connect();
+    // Opening a connection to the London database costs ~2 s (TLS + auth), so open a few
+    // now, in parallel, rather than on the first requests a user makes.
+    await Promise.all(
+      Array.from({ length: WARM_CONNECTIONS }, () =>
+        this.$transaction([this.$queryRaw`SELECT 1`]),
+      ),
+    ).catch((error: unknown) => this.logger.warn(`Pool warm-up failed: ${String(error)}`));
     this.logger.log('Connected to PostgreSQL');
   }
 

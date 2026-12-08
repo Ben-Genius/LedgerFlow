@@ -92,10 +92,9 @@ export default function PeriodsPage() {
             currentOpen.endDate < today ? "border-warning/30" : "border-primary/20",
           )}
         >
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_220px_at_100%_0%,var(--primary-soft),transparent_72%)]" />
           <CardBody className="relative flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <span className="flex size-10 items-center justify-center rounded-[11px] border border-line bg-surface text-primary shadow-sm">
+              <span className="flex size-10 items-center justify-center rounded-[4px] border border-line bg-surface text-primary shadow-sm">
                 <CalendarRange className="size-4.5" />
               </span>
               <div>
@@ -165,7 +164,7 @@ export default function PeriodsPage() {
                 >
                   <span
                     className={cn(
-                      "flex size-9 shrink-0 items-center justify-center rounded-[10px] ring-1 ring-inset",
+                      "flex size-9 shrink-0 items-center justify-center rounded-[4px] ring-1 ring-inset",
                       open
                         ? overdue
                           ? "bg-warning-soft text-warning ring-warning/20"
@@ -195,7 +194,7 @@ export default function PeriodsPage() {
                       <Menu
                         trigger={
                           <button
-                            className="rounded-[6px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground"
+                            className="rounded-[4px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground"
                             aria-label="Period actions"
                           >
                             <MoreHorizontal className="size-4" />

@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeftRight, Landmark } from "lucide-react";
+import { ProjectSelect } from "@/components/finance/project-select";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, Select } from "@/components/ui/input";
+import { Checkbox, Field, Select, inputClass as sharedInputClass, controlClass as sharedControlClass } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/misc";
 import { useOrg } from "@/lib/providers/org-provider";
@@ -41,6 +42,7 @@ export function TransactionModal({
   const [accountId, setAccountId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [toAccountId, setToAccountId] = useState("");
+  const [projectId, setProjectId] = useState("");
   const [postNow, setPostNow] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -131,6 +133,7 @@ export function TransactionModal({
         financialAccountId: accountId,
         categoryAccountId: type === "TRANSFER" ? undefined : categoryId,
         toFinancialAccountId: type === "TRANSFER" ? toAccountId : undefined,
+        projectId: type === "TRANSFER" || !projectId ? undefined : projectId,
         post: postNow,
       });
       toast.success(postNow ? "Transaction posted" : "Draft saved", description.trim());
@@ -166,16 +169,16 @@ export function TransactionModal({
       }
     >
       <form id="transaction-form" onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-3 gap-1.5 rounded-[12px] border border-line bg-surface-2 p-1">
+        <div className="grid grid-cols-3 gap-1.5 rounded-[4px] border border-line bg-surface-2 p-1">
           {TYPES.map((item) => (
             <button
               key={item.value}
               type="button"
               onClick={() => setType(item.value)}
               className={cn(
-                "rounded-[9px] px-2 py-2 text-center text-[12.5px] transition-colors",
+                "rounded-[4px] px-2 py-2 text-center text-[12.5px] transition-colors",
                 type === item.value
-                  ? "bg-surface font-medium text-foreground shadow-[0_1px_2px_rgba(16,23,19,0.08)] ring-1 ring-line"
+                  ? "bg-surface font-medium text-foreground shadow-[0_1px_2px_rgba(13,21,38,0.08)] ring-1 ring-line"
                   : "text-muted hover:text-foreground",
               )}
             >
@@ -186,7 +189,7 @@ export function TransactionModal({
         </div>
 
         {error ? (
-          <div className="rounded-[9px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
+          <div className="rounded-[4px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
             {error}
           </div>
         ) : null}
@@ -203,7 +206,7 @@ export function TransactionModal({
                 value={amount}
                 onChange={(event) => setAmount(event.target.value.replace(/[^0-9.]/g, ""))}
                 placeholder="0.00"
-                className="money h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface pl-12 pr-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+                className={`${sharedControlClass} money pl-12 pr-3`}
               />
             </div>
           </Field>
@@ -213,7 +216,7 @@ export function TransactionModal({
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
         </div>
@@ -225,7 +228,7 @@ export function TransactionModal({
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder={type === "INCOME" ? "Payment from customer" : type === "EXPENSE" ? "Office rent" : "Move to savings"}
-            className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+            className={sharedInputClass}
           />
         </Field>
 
@@ -286,6 +289,10 @@ export function TransactionModal({
           )}
         </div>
 
+        {type !== "TRANSFER" ? (
+          <ProjectSelect open={open} value={projectId} onChange={setProjectId} />
+        ) : null}
+
         <div className="grid gap-3.5 sm:grid-cols-2">
           <Field label="Counterparty" htmlFor="counterparty" hint="Optional">
             <input
@@ -293,7 +300,7 @@ export function TransactionModal({
               value={counterparty}
               onChange={(event) => setCounterparty(event.target.value)}
               placeholder="Who is this with?"
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
           <Field label="Reference" htmlFor="reference" hint="Optional">
@@ -302,12 +309,12 @@ export function TransactionModal({
               value={reference}
               onChange={(event) => setReference(event.target.value)}
               placeholder="Receipt or cheque no."
-              className="h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15"
+              className={sharedInputClass}
             />
           </Field>
         </div>
 
-        <div className="rounded-[10px] border border-line bg-surface-2/60 px-3.5 py-3">
+        <div className="rounded-[4px] border border-line bg-surface-2/60 px-3.5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[12px] text-muted">
               {type === "TRANSFER" ? <ArrowLeftRight className="size-3.5" /> : <Landmark className="size-3.5" />}

@@ -141,12 +141,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[12vh]">
-      <div className="absolute inset-0 bg-[rgba(8,13,11,0.4)] backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-[rgba(7,11,20,0.4)]" onClick={onClose} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="animate-pop relative w-full max-w-lg overflow-hidden rounded-[16px] border border-line bg-elevated shadow-pop"
+        className="animate-pop relative w-full max-w-lg overflow-hidden rounded-[6px] border border-line bg-elevated shadow-pop"
       >
         <div className="flex items-center gap-2.5 border-b border-line px-4">
           <Search className="size-4 shrink-0 text-faint" />
@@ -190,7 +190,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     onMouseEnter={() => setActive(index)}
                     onClick={() => command.run()}
                     className={cn(
-                      "flex w-full items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-left text-[13px] transition-colors",
+                      "flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-left text-[13px] transition-colors",
                       index === active ? "bg-primary-soft text-primary" : "text-foreground hover:bg-surface-2",
                     )}
                   >

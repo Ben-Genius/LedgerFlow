@@ -19,4 +19,11 @@ describe('AppController', () => {
       expect(appController.getHello()).toBe('Hello World!');
     });
   });
+
+  describe('health', () => {
+    it('answers without a database', () => {
+      // AppController has no database dependency, so this also guards against one being added.
+      expect(appController.health()).toMatchObject({ status: 'ok' });
+    });
+  });
 });

@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeftRight,
   BookOpen,
+  ChevronDown,
   Command,
+  FileText,
+  FolderKanban,
+  ReceiptText,
   LogOut,
   Menu as MenuIcon,
   Moon,
@@ -16,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { NAV_GROUPS } from "./nav-items";
+import { NEW_EVENT } from "@/lib/hooks/use-open-from-query";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { CommandPalette } from "./command-palette";
 import { useOrg } from "@/lib/providers/org-provider";
@@ -33,26 +39,69 @@ export function Brand({
   inverted?: boolean;
 }) {
   return (
-    <span className="group flex items-center gap-2.5">
+    <span className={cn("flex items-center gap-2", inverted ? "text-chrome-foreground" : "text-foreground")}>
       <span
+        aria-hidden
         className={cn(
-          "relative flex size-8 items-center justify-center overflow-hidden rounded-[9px] shadow-sm",
-          inverted ? "bg-white text-[#0b1511]" : "bg-foreground text-background",
+          "grid size-6 place-items-center border-y-2 font-serif text-[14px] font-bold leading-none",
+          inverted ? "border-chrome-foreground/70" : "border-foreground",
         )}
       >
-        <BookOpen className="size-4" strokeWidth={2.2} />
-        <span className={cn("absolute inset-x-0 bottom-0 h-[3px]", inverted ? "bg-[#4fd1a5]" : "bg-primary")} />
+        L
       </span>
-      {!compact ? (
-        <span className={cn("text-[15px] font-semibold tracking-[-0.02em]", inverted && "text-white")}>
-          Ledger<span className={inverted ? "text-[#4fd1a5]" : "text-primary"}>Flow</span>
-        </span>
-      ) : null}
+      {!compact ? <span className="font-serif text-[18px] font-semibold tracking-[0.005em]">LedgerFlow</span> : null}
     </span>
   );
 }
 
+const CREATE_ACTIONS = [
+  { label: "Transaction", hint: "Money in, out or a transfer", href: "/transactions", icon: ArrowLeftRight, permission: "transactions.create" },
+  { label: "Invoice", hint: "Bill a customer", href: "/sales/invoices", icon: FileText, permission: "receivables.manage" },
+  { label: "Supplier bill", hint: "Record what you owe", href: "/purchases/bills", icon: ReceiptText, permission: "payables.manage" },
+  { label: "Project", hint: "Track profit on a job", href: "/projects", icon: FolderKanban, permission: "projects.manage" },
+  { label: "Journal", hint: "Manual ledger entry", href: "/accounting/journals", icon: BookOpen, permission: "accounting.manage" },
+] as const;
+
+/** One place to start any record: opens the page's own form, in place when already there. */
+function CreateMenu() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { can, ready } = useOrg();
+  const actions = CREATE_ACTIONS.filter((action) => can(action.permission));
+  if (!ready || actions.length === 0) return null;
+
+  function start(href: string) {
+    if (pathname === href) window.dispatchEvent(new Event(NEW_EVENT));
+    else router.push(`${href}?new=1`);
+  }
+
+  return (
+    <Menu
+      align="right"
+      panelClassName="w-64"
+      trigger={
+        <Button size="sm" variant="inverse" className="ml-1">
+          <Plus className="size-3.5" />
+          <span className="hidden sm:inline">Create</span>
+          <ChevronDown className="hidden size-3 opacity-70 sm:block" />
+        </Button>
+      }
+    >
+      <MenuLabel>Create new</MenuLabel>
+      {actions.map((action) => (
+        <MenuItem key={action.href} icon={<action.icon className="size-3.5" />} onClick={() => start(action.href)}>
+          <span className="flex flex-col">
+            <span>{action.label}</span>
+            <span className="text-[11px] text-faint">{action.hint}</span>
+          </span>
+        </MenuItem>
+      ))}
+    </Menu>
+  );
+}
+
 function UserMenu({ compact = false }: { compact?: boolean }) {
+  const router = useRouter();
   const { me, signOut } = useAuth();
   const { theme, toggle } = useTheme();
   const user = me?.user;
@@ -63,24 +112,22 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
       panelClassName="w-60"
       trigger={
         <button
-          className={cn(
-            "flex w-full items-center gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left transition-colors hover:bg-surface-2",
-            compact && "w-auto",
-          )}
+          aria-label="Account"
+          className="flex items-center gap-2 rounded-[3px] px-1.5 py-1 text-left text-chrome-foreground transition-colors hover:bg-chrome-2"
         >
           <Avatar name={user?.fullName ?? "User"} size="sm" />
           {!compact ? (
-            <span className="min-w-0 flex-1">
+            <span className="hidden min-w-0 max-w-36 xl:block">
               <span className="block truncate text-[12.5px] font-medium leading-4">{user?.fullName}</span>
-              <span className="block truncate text-[11px] leading-4 text-faint">{user?.email}</span>
+              <span className="block truncate text-[11px] leading-4 text-chrome-muted">{user?.email}</span>
             </span>
           ) : null}
         </button>
       }
     >
-      <MenuLabel>{user?.fullName}</MenuLabel>
-      <MenuItem icon={<Settings className="size-3.5" />} onClick={() => {}}>
-        <Link href="/settings">Settings</Link>
+      <MenuLabel>{user?.email ?? user?.fullName}</MenuLabel>
+      <MenuItem icon={<Settings className="size-3.5" />} onClick={() => router.push("/settings")}>
+        Settings
       </MenuItem>
       <MenuItem icon={theme === "dark" ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />} onClick={toggle}>
         {theme === "dark" ? "Light appearance" : "Dark appearance"}
@@ -99,7 +146,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center justify-between px-4 pb-3 pt-4">
+      <div className="flex items-center justify-between px-4 pb-2 pt-3 lg:hidden">
         <Link href="/dashboard" aria-label="LedgerFlow home">
           <Brand />
         </Link>
@@ -107,25 +154,25 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           <button
             onClick={onNavigate}
             aria-label="Close navigation"
-            className="rounded-[8px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground"
+            className="rounded-[4px] p-1.5 text-faint hover:bg-surface-2 hover:text-foreground"
           >
             <X className="size-4" />
           </button>
         ) : null}
       </div>
-      <div className="px-3 pb-3">
+      <div className="border-b border-line px-3 py-3">
         <WorkspaceSwitcher />
       </div>
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+      <nav className="min-h-0 flex-1 overflow-y-auto py-3">
         {NAV_GROUPS.map((group) => {
           const items = group.items.filter((item) => !item.permission || can(item.permission));
           if (!items.length) return null;
           return (
-            <div key={group.label} className="mb-4 last:mb-0">
-              <p className="mb-1 px-2 text-[10.5px] font-medium uppercase tracking-[0.09em] text-faint">
+            <div key={group.label} className="mb-3 last:mb-0">
+              <p className="mb-0.5 px-5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-faint">
                 {group.label}
               </p>
-              <ul className="space-y-0.5">
+              <ul>
                 {items.map((item) => {
                   const active =
                     pathname === item.href ||
@@ -137,10 +184,10 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
                         href={item.href}
                         onClick={onNavigate}
                         className={cn(
-                          "group flex items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-[13px] transition-colors",
+                          "group flex items-center gap-2.5 border-l-[3px] py-1.5 pl-[17px] pr-3 text-[13.5px] transition-colors",
                           active
-                            ? "bg-primary-soft font-medium text-primary"
-                            : "text-muted hover:bg-surface-2 hover:text-foreground",
+                            ? "border-primary bg-primary-soft font-semibold text-primary"
+                            : "border-transparent text-muted hover:bg-surface-2 hover:text-foreground",
                         )}
                       >
                         <Icon className={cn("size-4 shrink-0", active ? "text-primary" : "text-faint group-hover:text-muted")} />
@@ -154,9 +201,17 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </nav>
-      <div className="border-t border-line p-3">
-        <UserMenu />
-      </div>
+    </div>
+  );
+}
+
+/** Shown while a page that reads request-time values (today's date) streams in. Must be static. */
+function PageFallback() {
+  return (
+    <div className="space-y-4" aria-busy>
+      <div className="skeleton h-9 w-64 rounded-[4px]" />
+      <div className="skeleton h-40 rounded-[4px]" />
+      <div className="skeleton h-64 rounded-[4px]" />
     </div>
   );
 }
@@ -165,7 +220,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { status } = useAuth();
-  const { can, entity, ready } = useOrg();
+  const { entity } = useOrg();
   const { theme, toggle } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -189,6 +244,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // The page stays in the tree while the session loads (hidden), so Next.js can prerender and
+  // validate it for instant navigation. Pages render nothing useful until a company is loaded.
+  const page = <Suspense fallback={<PageFallback />}>{children}</Suspense>;
+
   if (status !== "authenticated") {
     return (
       <div className="app-canvas flex min-h-screen items-center justify-center">
@@ -197,6 +256,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="inline-block size-5 animate-spin rounded-full border-2 border-line-strong border-t-primary" />
           <p className="text-[12px] text-muted">Opening your workspace…</p>
         </div>
+        <div hidden>{page}</div>
       </div>
     );
   }
@@ -210,14 +270,64 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-canvas min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-line bg-surface/85 backdrop-blur-xl lg:block">
+      <header className="fixed inset-x-0 top-0 z-40 bg-chrome text-chrome-foreground">
+        <div className="flex h-12 items-center gap-2 px-2 sm:px-4">
+          <button
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open navigation"
+            className="rounded-[3px] p-2 text-chrome-muted transition-colors hover:bg-chrome-2 hover:text-chrome-foreground lg:hidden"
+          >
+            <MenuIcon className="size-4.5" />
+          </button>
+          <Link href="/dashboard" aria-label="LedgerFlow home" className="lg:w-[236px]">
+            <Brand inverted />
+          </Link>
+
+          <div className="hidden min-w-0 items-center gap-2 text-[13px] text-chrome-muted md:flex">
+            <span className="max-w-48 truncate">{entity?.name ?? "Workspace"}</span>
+            <span aria-hidden>›</span>
+            <span className="truncate font-medium text-chrome-foreground">{current?.label ?? "Overview"}</span>
+          </div>
+
+          <div className="ml-auto flex items-center gap-1">
+            <button
+              onClick={() => setPaletteOpen(true)}
+              className="hidden h-8 w-56 items-center gap-2 rounded-[3px] bg-chrome-2 px-2.5 text-[12.5px] text-chrome-muted transition-colors hover:text-chrome-foreground md:flex"
+            >
+              <Search className="size-3.5" />
+              <span>Search or jump to…</span>
+              <kbd className="ml-auto flex items-center gap-0.5 text-[10.5px]">
+                <Command className="size-2.5" />K
+              </kbd>
+            </button>
+            <button
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Search"
+              className="rounded-[3px] p-2 text-chrome-muted hover:bg-chrome-2 hover:text-chrome-foreground md:hidden"
+            >
+              <Search className="size-4.5" />
+            </button>
+            <button
+              onClick={toggle}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="rounded-[3px] p-2 text-chrome-muted transition-colors hover:bg-chrome-2 hover:text-chrome-foreground"
+            >
+              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </button>
+            <CreateMenu />
+            <UserMenu />
+          </div>
+        </div>
+      </header>
+
+      <aside className="fixed bottom-0 left-0 top-12 z-30 hidden w-[252px] border-r border-line bg-surface lg:block">
         <SidebarBody />
       </aside>
 
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="animate-fade absolute inset-0 bg-[rgba(8,13,11,0.4)] backdrop-blur-[2px]"
+            className="animate-fade absolute inset-0 bg-[rgba(7,11,20,0.45)]"
             onClick={() => setMobileOpen(false)}
             aria-hidden
           />
@@ -227,63 +337,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <div className="lg:pl-[264px]">
-        <header className="glass sticky top-0 z-20 border-b border-line">
-          <div className="flex h-14 items-center gap-2 px-3 sm:px-5">
-            <button
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation"
-              className="rounded-[8px] p-2 text-muted transition-colors hover:bg-surface-2 hover:text-foreground lg:hidden"
-            >
-              <MenuIcon className="size-4.5" />
-            </button>
-
-            <div className="hidden min-w-0 items-center gap-2 text-[13px] text-muted sm:flex">
-              <span className="max-w-40 truncate">{entity?.name ?? "Workspace"}</span>
-              <span className="text-faint">/</span>
-              <span className="truncate font-medium text-foreground">{current?.label ?? "Overview"}</span>
-            </div>
-
-            <div className="ml-auto flex items-center gap-1.5">
-              <button
-                onClick={() => setPaletteOpen(true)}
-                className="hidden h-8 items-center gap-2 rounded-[8px] border border-line bg-surface/70 pl-2.5 pr-1.5 text-[12px] text-faint transition-colors hover:border-line-strong hover:text-muted sm:flex"
-              >
-                <Search className="size-3.5" />
-                <span>Search</span>
-                <kbd className="ml-3 flex items-center gap-0.5 rounded-[4px] border border-line bg-surface-2 px-1 py-0.5 text-[10px]">
-                  <Command className="size-2.5" />K
-                </kbd>
-              </button>
-              <button
-                onClick={() => setPaletteOpen(true)}
-                aria-label="Search"
-                className="rounded-[8px] p-2 text-muted hover:bg-surface-2 hover:text-foreground sm:hidden"
-              >
-                <Search className="size-4.5" />
-              </button>
-              <button
-                onClick={toggle}
-                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-                className="rounded-[8px] p-2 text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
-              >
-                {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-              </button>
-              {can("transactions.create") && ready ? (
-                <Button size="sm" variant="primary" className="ml-1 hidden sm:inline-flex" onClick={() => router.push("/transactions?new=1")}>
-                  <Plus className="size-3.5" />
-                  New entry
-                </Button>
-              ) : null}
-              <div className="lg:hidden">
-                <UserMenu compact />
-              </div>
-            </div>
-          </div>
-        </header>
-
+      <div className="pt-12 lg:pl-[252px]">
         <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-          {children}
+          {page}
         </main>
       </div>
 

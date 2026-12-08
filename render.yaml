@@ -1,0 +1,44 @@
+# Render Blueprint for the LedgerFlow API (NestJS). Render → New → Blueprint → pick this repo.
+# The frontend is deployed on Vercel and the database is Neon: see DEPLOY.md.
+services:
+  - type: web
+    name: ledgerflow-api
+    runtime: node
+    # Close to Neon's London region: each request makes several database round trips.
+    region: frankfurt
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter backend && pnpm --filter backend build
+    # Applies any new migrations (never resets data), then starts the API. On a paid plan this
+    # can move to preDeployCommand so a failed migration never takes the running API down.
+    startCommand: pnpm --filter backend exec prisma migrate deploy && pnpm --filter backend start:prod
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # Neon, pooled ("-pooler" host), as the ledgerflow_app role. Used by the running API.
+      - key: DATABASE_URL
+        sync: false
+      # Neon, direct (no "-pooler"), as the database owner. Used only by `prisma migrate deploy`.
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      # The Vercel address, e.g. https://ledgerflow.vercel.app (CORS for direct calls).
+      - key: FRONTEND_ORIGIN
+        sync: false
+      # Browsers reach the API through Vercel at /api, so the refresh cookie lives at /api/auth.
+      - key: PUBLIC_PATH_PREFIX
+        value: /api
+      # Vercel → Render: trust two proxies' X-Forwarded-For so req.ip is the user's address.
+      - key: TRUST_PROXY_HOPS
+        value: "2"

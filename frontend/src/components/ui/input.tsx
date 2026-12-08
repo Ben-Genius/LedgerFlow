@@ -14,6 +14,10 @@ import { cn } from "@/lib/utils";
 const CONTROL =
   "w-full rounded-[var(--radius-control)] border border-line-strong bg-surface text-foreground placeholder:text-faint transition-[border-color,box-shadow] duration-150 hover:border-faint/70 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15 disabled:bg-surface-2 disabled:text-muted";
 
+/** The text-input look, for inputs that need custom markup inside a <Field>. */
+export const controlClass = `${CONTROL} h-9.5 text-sm`;
+export const inputClass = `${controlClass} px-3`;
+
 export interface FieldProps {
   label?: ReactNode;
   hint?: ReactNode;

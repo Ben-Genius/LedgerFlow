@@ -33,7 +33,7 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em] sm:text-[28px]">
+        <h1 className="font-serif text-[26px] font-semibold leading-tight sm:text-[30px]">
           {title}
         </h1>
         {description ? (
@@ -61,7 +61,7 @@ export function EmptyState({
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
       {icon ? (
-        <div className="mb-4 flex size-11 items-center justify-center rounded-[12px] border border-line bg-surface-2 text-muted">
+        <div className="mb-4 flex size-11 items-center justify-center rounded-[4px] border border-line bg-surface-2 text-muted">
           {icon}
         </div>
       ) : null}
@@ -88,7 +88,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("skeleton rounded-[8px]", className)} />;
+  return <div className={cn("skeleton rounded-[4px]", className)} />;
 }
 
 export function Avatar({
@@ -161,7 +161,7 @@ export function MoneyDisplay({
   return (
     <span className={cn("money inline-flex items-baseline gap-1", className)}>
       <span className={cn("text-muted", symbolClassName)}>{parts.symbol}</span>
-      <span className={cn(parts.negative && "text-danger", amountClassName)}>
+      <span className={cn("font-serif", parts.negative && "text-danger", amountClassName)}>
         {parts.negative ? "−" : ""}
         {parts.amount}
       </span>
@@ -221,9 +221,9 @@ export function Tabs({
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cn(
-              "relative flex shrink-0 items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[13px] font-medium transition-colors",
+              "relative flex shrink-0 items-center gap-1.5 rounded-[4px] px-2.5 py-1.5 text-[13px] font-medium transition-colors",
               active
-                ? "bg-surface text-foreground shadow-[0_1px_2px_rgba(16,23,19,0.08)] ring-1 ring-line"
+                ? "bg-surface text-foreground shadow-[0_1px_2px_rgba(13,21,38,0.08)] ring-1 ring-line"
                 : "text-muted hover:bg-surface-2 hover:text-foreground",
             )}
           >
@@ -285,7 +285,7 @@ export function Menu({
         <MenuContext.Provider value={{ close: () => setOpen(false) }}>
           <div
             className={cn(
-              "animate-pop absolute z-50 mt-1.5 min-w-52 overflow-hidden rounded-[12px] border border-line bg-elevated p-1 shadow-pop",
+              "animate-pop absolute z-50 mt-1.5 min-w-52 overflow-hidden rounded-[4px] border border-line bg-elevated p-1 shadow-pop",
               align === "right" ? "right-0" : "left-0",
               panelClassName,
             )}
@@ -323,7 +323,7 @@ export function MenuItem({
         menu?.close();
       }}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-left text-[13px] transition-colors disabled:pointer-events-none disabled:opacity-50",
+        "flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-1.5 text-left text-[13px] transition-colors disabled:pointer-events-none disabled:opacity-50",
         danger
           ? "text-danger hover:bg-danger-soft"
           : "text-foreground hover:bg-surface-2",

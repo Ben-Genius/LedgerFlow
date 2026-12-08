@@ -30,7 +30,8 @@ function refreshCookieOptions(): CookieOptions {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
     sameSite: 'lax',
-    path: '/auth',
+    // The browser's view of the path: /api/auth behind the Vercel proxy, /auth when direct.
+    path: `${env.PUBLIC_PATH_PREFIX}/auth`,
   };
 }
 

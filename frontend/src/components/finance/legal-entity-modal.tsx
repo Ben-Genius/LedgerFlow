@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Field, Select, Switch } from "@/components/ui/input";
+import { Field, Select, Switch, inputClass as sharedInputClass } from "@/components/ui/input";
 import { useOrg } from "@/lib/providers/org-provider";
 import { useToast } from "@/lib/providers/toast-provider";
 import { errorMessage } from "@/lib/hooks/use-api";
@@ -101,8 +101,7 @@ export function LegalEntityModal({
     }
   }
 
-  const inputClass =
-    "h-9.5 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/15";
+  const inputClass = sharedInputClass;
 
   return (
     <Modal
@@ -125,7 +124,7 @@ export function LegalEntityModal({
     >
       <form id="entity-form" onSubmit={submit} className="space-y-3.5">
         {error ? (
-          <div className="rounded-[9px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-[4px] border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
         <div className="grid gap-3.5 sm:grid-cols-2">
           <Field label="Trading name" htmlFor="entity-name" required>
@@ -179,7 +178,7 @@ export function LegalEntityModal({
           </Select>
         </div>
         {editing ? (
-          <div className="flex items-center justify-between rounded-[10px] border border-line bg-surface-2/60 px-3.5 py-2.5">
+          <div className="flex items-center justify-between rounded-[4px] border border-line bg-surface-2/60 px-3.5 py-2.5">
             <div>
               <p className="text-[12.5px] font-medium">{active ? "Active company" : "Inactive company"}</p>
               <p className="text-[11px] text-faint">Inactive companies stay in reports but accept no new work.</p>

@@ -21,6 +21,8 @@ import {
 import { useOrg } from "@/lib/providers/org-provider";
 import { useAuth } from "@/lib/providers/auth-provider";
 import { useApi } from "@/lib/hooks/use-api";
+import { useRouter } from "next/navigation";
+import { GettingStarted } from "@/components/finance/getting-started";
 import type {
   AccountingPeriod,
   FinancialAccount,
@@ -54,6 +56,7 @@ function monthLabel(iso: string): string {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const { me } = useAuth();
   const { entity, currency, can, ready } = useOrg();
   const entityId = entity?.id ?? null;
@@ -186,24 +189,22 @@ export default function DashboardPage() {
         actions={
           <>
             {can("transactions.create") ? (
-              <Link href="/transactions?new=1">
-                <Button variant="secondary">
-                  <Plus className="size-3.5" />
-                  Record entry
-                </Button>
-              </Link>
+              <Button variant="secondary" onClick={() => router.push("/transactions?new=1")}>
+                <Plus className="size-3.5" />
+                Record transaction
+              </Button>
             ) : null}
             {can("receivables.manage") ? (
-              <Link href="/sales/invoices?new=1">
-                <Button variant="primary">
-                  <FileText className="size-3.5" />
-                  New invoice
-                </Button>
-              </Link>
+              <Button variant="primary" onClick={() => router.push("/sales/invoices?new=1")}>
+                <FileText className="size-3.5" />
+                New invoice
+              </Button>
             ) : null}
           </>
         }
       />
+
+      <GettingStarted />
 
       {loading ? (
         <div className="grid gap-4 lg:grid-cols-12">
@@ -218,7 +219,6 @@ export default function DashboardPage() {
           <div className="grid gap-4 lg:grid-cols-12">
             {/* Cash position */}
             <Card className="relative overflow-hidden lg:col-span-5">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(420px_180px_at_100%_0%,var(--primary-soft),transparent_70%)]" />
               <CardBody className="relative">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -233,7 +233,7 @@ export default function DashboardPage() {
                       amountClassName="text-[34px] font-semibold tracking-[-0.03em]"
                     />
                   </div>
-                  <span className="flex size-9 items-center justify-center rounded-[10px] border border-line bg-surface text-primary shadow-sm">
+                  <span className="flex size-9 items-center justify-center rounded-[4px] border border-line bg-surface text-primary shadow-sm">
                     <Landmark className="size-4" />
                   </span>
                 </div>
@@ -248,7 +248,7 @@ export default function DashboardPage() {
                     <Link
                       key={account.id}
                       href="/accounts"
-                      className="flex items-center justify-between gap-3 rounded-[7px] px-1 py-1 text-[12.5px] transition-colors hover:bg-surface-2"
+                      className="flex items-center justify-between gap-3 rounded-[4px] px-1 py-1 text-[12.5px] transition-colors hover:bg-surface-2"
                     >
                       <span className="min-w-0 truncate text-muted">
                         {account.name}
@@ -292,7 +292,7 @@ export default function DashboardPage() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between rounded-[9px] bg-surface-2 px-3 py-2 text-[12px]">
+                <div className="flex items-center justify-between rounded-[4px] bg-surface-2 px-3 py-2 text-[12px]">
                   <span className="text-muted">Net movement</span>
                   <span className={cn("money font-medium", thisMonth.net >= 0 ? "text-success" : "text-danger")}>
                     {formatMoney(thisMonth.net, currency)}
@@ -421,7 +421,7 @@ export default function DashboardPage() {
                     </p>
                   </div>
                 ))}
-                <div className="rounded-[10px] border border-line bg-surface-2 px-3.5 py-3">
+                <div className="rounded-[4px] border border-line bg-surface-2 px-3.5 py-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[12px] text-muted">Net profit</span>
                     <TrendingUp className="size-3.5 text-primary" />
@@ -504,7 +504,7 @@ export default function DashboardPage() {
               />
               <CardBody className="space-y-3 pt-4">
                 {openPeriod ? (
-                  <div className="rounded-[10px] border border-line p-3">
+                  <div className="rounded-[4px] border border-line p-3">
                     <p className="text-[11.5px] text-faint">Current period</p>
                     <p className="mt-0.5 text-[13.5px] font-medium">{openPeriod.name}</p>
                     <p className="mt-0.5 text-[11.5px] text-muted">
@@ -527,7 +527,7 @@ export default function DashboardPage() {
                       <Link
                         key={item.href}
                         href={item.href}
-                        className="flex items-center gap-2.5 rounded-[8px] px-1 py-1.5 text-[12.5px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+                        className="flex items-center gap-2.5 rounded-[4px] px-1 py-1.5 text-[12.5px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
                       >
                         <Icon className="size-3.5 text-faint" />
                         <span className="flex-1">{item.label}</span>
@@ -536,7 +536,7 @@ export default function DashboardPage() {
                       </Link>
                     );
                   })}
-                <div className="flex items-start gap-2 rounded-[10px] bg-primary-soft/70 px-3 py-2.5 text-[12px] leading-5 text-primary">
+                <div className="flex items-start gap-2 rounded-[4px] bg-primary-soft/70 px-3 py-2.5 text-[12px] leading-5 text-primary">
                   {trialBalance.data?.totals.balanced ? (
                     <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
                   ) : (

@@ -11,8 +11,11 @@ export function NoCompany() {
         title="No company selected"
         description="LedgerFlow keeps books per legal entity. Create your first company to open the ledger."
         action={
-          <Link href="/settings">
-            <Button variant="primary">Manage companies</Button>
+          <Link
+            href="/settings"
+            className="inline-flex h-9 items-center rounded-[var(--radius-control)] bg-primary px-3.5 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            Manage companies
           </Link>
         }
       />

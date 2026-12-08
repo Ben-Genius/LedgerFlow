@@ -25,8 +25,8 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
         className="w-full"
         panelClassName="w-64"
         trigger={
-          <button className="flex w-full items-center gap-2 rounded-[8px] px-1.5 py-1 text-left transition-colors hover:bg-surface-2">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-foreground text-[10px] font-semibold text-background">
+          <button className="flex w-full items-center gap-2 rounded-[4px] px-1.5 py-1 text-left transition-colors hover:bg-surface-2">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-[4px] bg-foreground text-[10px] font-semibold text-background">
               {organisation.name.slice(0, 2).toUpperCase()}
             </span>
             <span className="min-w-0 flex-1">
@@ -55,7 +55,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
         <MenuSeparator />
         <Link
           href="/settings"
-          className="flex items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+          className="flex items-center gap-2.5 rounded-[4px] px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
         >
           <Plus className="size-3.5" />
           Organisation settings
@@ -66,8 +66,8 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
         className="w-full"
         panelClassName="w-64"
         trigger={
-          <button className="flex w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-2.5 py-2 text-left shadow-[0_1px_2px_rgba(16,23,19,0.03)] transition-colors hover:border-line-strong hover:bg-surface-2">
-            <Avatar name={entity?.name ?? "Company"} size="sm" className="rounded-[8px]" />
+          <button className="flex w-full items-center gap-2.5 rounded-[4px] border border-line bg-surface px-2.5 py-2 text-left shadow-[0_1px_2px_rgba(13,21,38,0.03)] transition-colors hover:border-line-strong hover:bg-surface-2">
+            <Avatar name={entity?.name ?? "Company"} size="sm" className="rounded-[4px]" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium leading-4">
                 {entity?.name ?? "Select a company"}
@@ -102,7 +102,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
         <MenuSeparator />
         <Link
           href="/settings"
-          className="flex items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+          className="flex items-center gap-2.5 rounded-[4px] px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
         >
           <Plus className="size-3.5" />
           Manage companies
