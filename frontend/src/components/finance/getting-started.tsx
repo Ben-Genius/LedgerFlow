@@ -99,7 +99,7 @@ export function GettingStarted() {
             type="button"
             onClick={dismiss}
             aria-label="Hide getting started"
-            className="rounded-md p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-foreground"
+            className="rounded-lg p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-foreground"
           >
             <X className="size-4" />
           </button>
@@ -117,7 +117,7 @@ export function GettingStarted() {
                   disabled={step.done}
                   onClick={() => router.push(step.href)}
                   className={cn(
-                    "group flex h-full w-full flex-col gap-1.5 rounded-md border p-3.5 text-left transition-colors",
+                    "group flex h-full w-full flex-col gap-1.5 rounded-lg border p-3.5 text-left transition-colors",
                     step.done
                       ? "cursor-default border-line bg-surface-2/50"
                       : isNext

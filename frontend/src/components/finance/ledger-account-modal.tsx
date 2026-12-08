@@ -138,7 +138,7 @@ export function LedgerAccountModal({
     >
       <form id="ledger-account-form" onSubmit={submit} className="space-y-3.5">
         {error ? (
-          <div className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-lg border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
         <div className="grid gap-3.5 sm:grid-cols-[110px_1fr]">
           <Field label="Code" htmlFor="la-code" required>

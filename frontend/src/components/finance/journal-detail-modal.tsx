@@ -88,6 +88,7 @@ export function JournalDetailModal({
   return (
     <Modal
       open={Boolean(journalId)}
+      variant="drawer"
       onClose={onClose}
       title={journal ? journal.description : "Journal"}
       description={
@@ -120,10 +121,10 @@ export function JournalDetailModal({
           <Skeleton className="h-40 w-full" />
         </div>
       ) : detail.error ? (
-        <p className="rounded-md bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{errorMessage(detail.error)}</p>
+        <p className="rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{errorMessage(detail.error)}</p>
       ) : journal ? (
         <div className="space-y-4">
-          {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</p> : null}
+          {error ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</p> : null}
 
           <div className="flex flex-wrap items-center gap-2">
             <JournalStatusBadge status={journal.status} />
@@ -136,7 +137,7 @@ export function JournalDetailModal({
             {journal.reference ? <Badge tone="neutral">Ref {journal.reference}</Badge> : null}
           </div>
 
-          <div className="overflow-hidden rounded-md border border-line">
+          <div className="overflow-hidden rounded-lg border border-line">
             <Table>
               <THead>
                 <tr>
@@ -178,7 +179,7 @@ export function JournalDetailModal({
           </dl>
 
           {reverseOpen ? (
-            <div className="space-y-3 rounded-md border border-accent/25 bg-accent-soft/40 p-3.5">
+            <div className="space-y-3 rounded-lg border border-accent/25 bg-accent-soft/40 p-3.5">
               <p className="text-[12.5px] font-medium text-accent">Post a reversing journal</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Reversal date" htmlFor="rev-date">
@@ -187,7 +188,7 @@ export function JournalDetailModal({
                     type="date"
                     value={reverseDate}
                     onChange={(event) => setReverseDate(event.target.value)}
-                    className="h-9 w-full rounded-md border border-line-strong bg-surface px-2.5 text-[12.5px] focus:border-primary focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-line-strong bg-surface px-2.5 text-[12.5px] focus:border-primary focus:outline-none"
                   />
                 </Field>
                 <Field label="Description" htmlFor="rev-description">
@@ -195,7 +196,7 @@ export function JournalDetailModal({
                     id="rev-description"
                     value={reverseDescription}
                     onChange={(event) => setReverseDescription(event.target.value)}
-                    className="h-9 w-full rounded-md border border-line-strong bg-surface px-2.5 text-[12.5px] focus:border-primary focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-line-strong bg-surface px-2.5 text-[12.5px] focus:border-primary focus:outline-none"
                   />
                 </Field>
               </div>

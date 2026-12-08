@@ -12,7 +12,7 @@ export interface CashflowPoint {
 
 const WIDTH = 720;
 const HEIGHT = 280;
-const PAD = { top: 16, right: 8, bottom: 30, left: 52 };
+const PAD = { top: 16, right: 8, bottom: 30, left: 68 };
 const RADIUS = 6;
 
 /** A bar with only its outer end rounded: up for money in, down for money out. */
@@ -129,9 +129,13 @@ export function CashflowChart({
 
       {selected ? (
         <div
-          className="pointer-events-none absolute top-0 w-max -translate-x-1/2 rounded-md border border-line bg-elevated px-3.5 py-2.5 text-[12px] shadow-pop transition-[left] duration-150"
+          className={cn(
+            "pointer-events-none absolute top-[8%] w-max rounded-lg border border-line bg-elevated px-3.5 py-2.5 text-[12px] shadow-pop transition-[left] duration-150",
+            // Sit beside the selected column, on whichever side has room.
+            active >= points.length / 2 ? "-translate-x-[calc(100%+12px)]" : "translate-x-3",
+          )}
           style={{
-            left: `${Math.min(84, Math.max(16, ((PAD.left + band * active + band / 2) / WIDTH) * 100))}%`,
+            left: `${((PAD.left + band * active + (active >= points.length / 2 ? (band - barWidth) / 2 - 6 : (band + barWidth) / 2 + 6)) / WIDTH) * 100}%`,
           }}
         >
           <p className="mb-1 font-medium">{selected.label}</p>

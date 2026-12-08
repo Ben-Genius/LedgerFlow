@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Clock, FileText, Plus, ReceiptText, RotateCcw, Wallet } from "lucide-react";
+import { CalendarRange, Clock, FileText, Plus, ReceiptText, RotateCcw, Wallet } from "lucide-react";
 import { useOrg } from "@/lib/providers/org-provider";
 import { useApi, errorMessage } from "@/lib/hooks/use-api";
 import { useOpenFromQuery } from "@/lib/hooks/use-open-from-query";
@@ -11,10 +11,11 @@ import type { InvoiceDetail, InvoiceSummary, Paged } from "@/lib/api/types";
 import { formatDate, formatMoney, parseMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Avatar, EmptyState, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
 import { Select } from "@/components/ui/input";
-import { Table, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Table, TableWrap, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Meter, StatCard, Toolbar } from "@/components/ui/stat-card";
 import { InvoiceStatusBadge } from "@/components/finance/status";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { InvoiceModal } from "@/components/finance/invoice-modal";
@@ -87,6 +88,8 @@ export function InvoicesView({ direction }: { direction: InvoiceDirection }) {
     };
   }, [open.data]);
 
+  const overdueTotal = summary.overdue.reduce((sum, row) => sum + parseMoney(row.balanceDue), 0);
+
   if (!ready) return <NoCompany />;
 
   if (!can(viewPermission)) {
@@ -146,115 +149,123 @@ export function InvoicesView({ direction }: { direction: InvoiceDirection }) {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardBody className="flex items-center gap-3 py-4">
-            <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary">
-              <Wallet className="size-4" />
-            </span>
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Outstanding</p>
-              <p className="money text-[18px] font-semibold">{formatMoney(summary.outstanding, currency)}</p>
-            </div>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody className="flex items-center gap-3 py-4">
-            <span className="flex size-9 items-center justify-center rounded-full bg-warning-soft text-warning">
-              <Clock className="size-4" />
-            </span>
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Overdue</p>
-              <p className="money text-[18px] font-semibold">
-                {formatMoney(summary.overdue.reduce((sum, row) => sum + parseMoney(row.balanceDue), 0), currency)}
-              </p>
-              <p className="text-[10.5px] text-faint">{summary.overdue.length} {summary.overdue.length === 1 ? noun : `${noun}s`}</p>
-            </div>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody className="flex items-center gap-3 py-4">
-            <span className="flex size-9 items-center justify-center rounded-full bg-info-soft text-info">
-              <FileText className="size-4" />
-            </span>
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Issued & drafts</p>
-              <p className="money text-[18px] font-semibold">
-                {summary.openCount} <span className="text-[12px] font-normal text-faint">· {drafts.data?.total ?? 0} draft</span>
-              </p>
-              <p className="text-[10.5px] text-faint">Issued, then drafts</p>
-            </div>
-          </CardBody>
-        </Card>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
+        <StatCard
+          label="Outstanding"
+          icon={<Wallet />}
+          tone="primary"
+          value={formatMoney(summary.outstanding, currency)}
+          hint={`${summary.openCount} issued ${summary.openCount === 1 ? noun : `${noun}s`} not fully paid`}
+        />
+        <button
+          type="button"
+          className="text-left focus-visible:outline-offset-4"
+          onClick={() => { setOverdue(true); setStatus(""); setPage(1); }}
+          aria-label={`Show overdue ${noun}s`}
+        >
+          <StatCard
+            label="Overdue"
+            icon={<Clock />}
+            tone={summary.overdue.length ? "danger" : "neutral"}
+            value={formatMoney(overdueTotal, currency)}
+            valueTone={summary.overdue.length ? "danger" : undefined}
+            hint={summary.overdue.length ? `${summary.overdue.length} past due · show them` : "Nothing past due"}
+            className="h-full transition-shadow hover:shadow-pop"
+          >
+            {summary.outstanding > 0 ? (
+              <Meter tone="danger" value={(overdueTotal / summary.outstanding) * 100} label="Share of outstanding that is overdue" />
+            ) : null}
+          </StatCard>
+        </button>
+        <button
+          type="button"
+          className="text-left focus-visible:outline-offset-4"
+          onClick={() => { setStatus("DRAFT"); setOverdue(false); setPage(1); }}
+          aria-label={`Show draft ${noun}s`}
+        >
+          <StatCard
+            label="Drafts"
+            icon={<FileText />}
+            tone={(drafts.data?.total ?? 0) > 0 ? "warning" : "neutral"}
+            value={drafts.data?.total ?? 0}
+            hint={(drafts.data?.total ?? 0) > 0 ? `Not ${isInvoice ? "sent" : "recorded"} yet · show them` : "No drafts waiting"}
+            className="h-full transition-shadow hover:shadow-pop"
+          />
+        </button>
       </div>
 
-      <Card>
-        <CardBody className="space-y-3 pb-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder={`Search ${plural.toLowerCase()}, ${isInvoice ? "customer" : "supplier"} or reference`}
-              className="min-w-56 flex-1 sm:max-w-xs"
-            />
-            <Select
-              value={status}
-              onChange={(event) => { setStatus(event.target.value); setPage(1); }}
-              aria-label="Status"
-              className="w-auto min-w-32"
-            >
-              <option value="">All statuses</option>
-              <option value="DRAFT">Draft</option>
-              <option value="ISSUED">Issued</option>
-              <option value="PAID">Paid</option>
-              <option value="VOIDED">Voided</option>
-            </Select>
-            <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-[12px] text-muted">
+      <Card className="overflow-hidden">
+        <Toolbar
+          end={
+            <div className="flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-[13px] text-muted">
+              <CalendarRange className="size-4 text-faint" />
+              <span className="hidden text-faint sm:inline">Issued</span>
               <input
-                type="checkbox"
-                checked={overdue}
-                onChange={(event) => { setOverdue(event.target.checked); setPage(1); }}
-                className="size-3.5 rounded border-line-strong accent-[var(--primary)]"
+                type="date"
+                aria-label="Issued from"
+                value={from}
+                onChange={(event) => { setFrom(event.target.value); setPage(1); }}
+                className="h-10 bg-transparent text-[13px] text-foreground focus:outline-none"
               />
-              Overdue only
-            </label>
-            {filtered ? (
-              <Button size="sm" variant="ghost" onClick={resetFilters}>
-                <RotateCcw className="size-3.5" /> Reset
-              </Button>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
-            <span className="text-faint">Issued between</span>
+              <span className="text-faint">–</span>
+              <input
+                type="date"
+                aria-label="Issued to"
+                value={to}
+                onChange={(event) => { setTo(event.target.value); setPage(1); }}
+                className="h-10 bg-transparent text-[13px] text-foreground focus:outline-none"
+              />
+            </div>
+          }
+        >
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={`Search ${plural.toLowerCase()}, ${isInvoice ? "customer" : "supplier"} or reference`}
+            className="min-w-56 flex-1 sm:max-w-xs"
+          />
+          <Select
+            value={status}
+            onChange={(event) => { setStatus(event.target.value); setPage(1); }}
+            aria-label="Status"
+            className="w-auto min-w-32"
+          >
+            <option value="">All statuses</option>
+            <option value="DRAFT">Draft</option>
+            <option value="ISSUED">Issued</option>
+            <option value="PAID">Paid</option>
+            <option value="VOIDED">Voided</option>
+          </Select>
+          <label className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line-strong px-3 text-[13px] text-muted">
             <input
-              type="date"
-              value={from}
-              onChange={(event) => { setFrom(event.target.value); setPage(1); }}
-              className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
+              type="checkbox"
+              checked={overdue}
+              onChange={(event) => { setOverdue(event.target.checked); setPage(1); }}
+              className="size-4 rounded border-line-strong accent-[var(--primary)]"
             />
-            <span className="text-faint">and</span>
-            <input
-              type="date"
-              value={to}
-              onChange={(event) => { setTo(event.target.value); setPage(1); }}
-              className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
-            />
-          </div>
-        </CardBody>
+            Overdue only
+          </label>
+          {filtered ? (
+            <Button size="sm" variant="ghost" onClick={resetFilters}>
+              <RotateCcw className="size-3.5" /> Reset
+            </Button>
+          ) : null}
+        </Toolbar>
 
         {list.error ? (
           <div className="px-5 pb-5">
             <ErrorBlock message={errorMessage(list.error)} onRetry={() => list.mutate()} />
           </div>
         ) : (
+          <TableWrap>
           <Table>
             <THead>
               <tr>
                 <Th>{isInvoice ? "Invoice" : "Bill"}</Th>
-                <Th>{isInvoice ? "Customer" : "Supplier"}</Th>
-                <Th>Dates</Th>
-                <Th>Status</Th>
-                <Th numeric>Total</Th>
+                <Th className="hidden sm:table-cell">{isInvoice ? "Customer" : "Supplier"}</Th>
+                <Th className="hidden md:table-cell">Dates</Th>
+                <Th className="hidden sm:table-cell">Status</Th>
+                <Th numeric className="hidden lg:table-cell">Total</Th>
                 <Th numeric>Balance due</Th>
               </tr>
             </THead>
@@ -267,33 +278,38 @@ export function InvoicesView({ direction }: { direction: InvoiceDirection }) {
                     <Tr key={row.id} className="cursor-pointer" onClick={() => setDetailId(row.id)}>
                       <Td>
                         <div className="flex items-center gap-2">
-                          <span className="flex size-7 items-center justify-center rounded-md bg-surface-2 text-faint ring-1 ring-inset ring-line">
+                          <span className="flex size-7 items-center justify-center rounded-lg bg-surface-2 text-faint ring-1 ring-inset ring-line">
                             {isInvoice ? <FileText className="size-3.5" /> : <ReceiptText className="size-3.5" />}
                           </span>
-                          <div>
-                            <p className="font-mono text-[11.5px] font-medium">
+                          <div className="min-w-0">
+                            <p className="whitespace-nowrap font-mono text-[11.5px] font-medium">
                               {row.number ?? <span className="font-sans text-[11px] uppercase tracking-wide text-faint">Draft</span>}
                             </p>
                             {row.reference ? <p className="max-w-[140px] truncate text-[10.5px] text-faint">Ref {row.reference}</p> : null}
+                            {/* Phones: customer and status fold under the number. */}
+                            <p className="mt-0.5 max-w-[180px] truncate text-[12.5px] sm:hidden">{row.contact.name}</p>
+                            <div className="mt-1 sm:hidden">
+                              <InvoiceStatusBadge status={row.status} overdueDays={row.overdueDays} />
+                            </div>
                           </div>
                         </div>
                       </Td>
-                      <Td>
+                      <Td className="hidden sm:table-cell">
                         <div className="flex items-center gap-2">
                           <Avatar name={row.contact.name} size="sm" />
                           <span className="max-w-[160px] truncate text-[12.5px]">{row.contact.name}</span>
                         </div>
                       </Td>
-                      <Td className="whitespace-nowrap text-[11.5px] text-muted">
+                      <Td className="hidden whitespace-nowrap text-[11.5px] text-muted md:table-cell">
                         {formatDate(row.issueDate)}
                         <span className="mx-1 text-faint">→</span>
                         <span className={cn(row.overdueDays > 0 && row.status === "ISSUED" && "font-medium text-danger")}>
                           {formatDate(row.dueDate)}
                         </span>
                       </Td>
-                      <Td><InvoiceStatusBadge status={row.status} overdueDays={row.overdueDays} /></Td>
-                      <Td numeric className="text-muted">{formatMoney(row.total, currency)}</Td>
-                      <Td numeric className={cn("font-medium", row.balanceDue !== "0.00" && row.status === "ISSUED" && row.overdueDays > 0 && "text-danger")}>
+                      <Td className="hidden sm:table-cell"><InvoiceStatusBadge status={row.status} overdueDays={row.overdueDays} /></Td>
+                      <Td numeric className="hidden text-muted lg:table-cell">{formatMoney(row.total, currency)}</Td>
+                      <Td numeric className={cn("whitespace-nowrap font-medium", row.balanceDue !== "0.00" && row.status === "ISSUED" && row.overdueDays > 0 && "text-danger")}>
                         {formatMoney(row.balanceDue, currency)}
                       </Td>
                     </Tr>
@@ -305,6 +321,7 @@ export function InvoicesView({ direction }: { direction: InvoiceDirection }) {
               ) : null}
             </TBody>
           </Table>
+          </TableWrap>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-[12px] text-muted">

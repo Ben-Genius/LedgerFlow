@@ -67,6 +67,7 @@ export function AccountLedgerModal({
   return (
     <Modal
       open={Boolean(accountId)}
+      variant="drawer"
       onClose={onClose}
       title={data ? `${data.account.code} · ${data.account.name}` : "Account ledger"}
       description={data ? `${formatDate(data.from)} – ${formatDate(data.to)} · ${data.total} movements` : undefined}
@@ -89,7 +90,7 @@ export function AccountLedgerModal({
           <Skeleton className="h-64 w-full" />
         </div>
       ) : ledger.error ? (
-        <p className="rounded-md bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
+        <p className="rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
           {errorMessage(ledger.error)}
         </p>
       ) : data ? (
@@ -101,7 +102,7 @@ export function AccountLedgerModal({
               { label: "Credits", value: data.totals.credit, tone: "text-foreground" },
               { label: "Closing balance", value: data.closingBalance, tone: "text-primary" },
             ].map((item) => (
-              <div key={item.label} className="rounded-md border border-line bg-surface-2/60 px-3 py-2.5">
+              <div key={item.label} className="rounded-lg border border-line bg-surface-2/60 px-3 py-2.5">
                 <p className="text-[10.5px] uppercase tracking-[0.06em] text-faint">{item.label}</p>
                 <p className={cn("money mt-0.5 text-[15px] font-semibold", item.tone)}>
                   {formatMoney(item.value, currency)}
@@ -118,7 +119,7 @@ export function AccountLedgerModal({
             {data.account.status === "ARCHIVED" ? <Badge tone="warning">Archived</Badge> : null}
           </div>
 
-          <div className="overflow-hidden rounded-md border border-line">
+          <div className="overflow-hidden rounded-lg border border-line">
             <Table>
               <THead>
                 <tr>

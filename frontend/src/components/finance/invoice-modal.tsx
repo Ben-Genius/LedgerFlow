@@ -217,7 +217,7 @@ export function InvoiceModal({
   }
 
   const inputClass =
-    "h-8.5 w-full rounded-md border border-line bg-surface px-2 text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
+    "h-8.5 w-full rounded-lg border border-line bg-surface px-2 text-[12.5px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
 
   return (
     <Modal
@@ -247,7 +247,7 @@ export function InvoiceModal({
     >
       <div className="space-y-4">
         {error ? (
-          <div className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
+          <div className="rounded-lg border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</div>
         ) : null}
 
         <div className="grid gap-3.5 sm:grid-cols-2">
@@ -314,7 +314,7 @@ export function InvoiceModal({
           hint={`Optional · tags every line of this ${noun} to a project`}
         />
 
-        <div className="overflow-x-auto rounded-md border border-line">
+        <div className="overflow-x-auto rounded-lg border border-line">
           <div className="min-w-[720px]">
             <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_80px_120px_110px_36px] items-center gap-2 border-b border-line bg-surface-2/60 px-3 py-2 text-[10.5px] font-medium uppercase tracking-[0.06em] text-faint">
               <span>Description</span>
@@ -371,7 +371,7 @@ export function InvoiceModal({
                     onClick={() => removeLine(line.key)}
                     disabled={lines.length <= 1}
                     aria-label="Remove line"
-                    className="rounded-md p-1.5 text-faint hover:bg-danger-soft hover:text-danger disabled:opacity-30"
+                    className="rounded-lg p-1.5 text-faint hover:bg-danger-soft hover:text-danger disabled:opacity-30"
                   >
                     <Trash2 className="size-3.5" />
                   </button>
@@ -382,7 +382,7 @@ export function InvoiceModal({
               <button
                 type="button"
                 onClick={addLine}
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-primary transition-colors hover:bg-primary-soft"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-medium text-primary transition-colors hover:bg-primary-soft"
               >
                 <Plus className="size-3.5" /> Add line
               </button>
@@ -395,7 +395,7 @@ export function InvoiceModal({
         </div>
 
         {!editing && can(managePermission) ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface-2/60 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface-2/60 px-3.5 py-2.5">
             <Checkbox
               checked={issue}
               onChange={(event) => setIssue(event.target.checked)}

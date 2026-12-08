@@ -18,7 +18,8 @@ import { formatDate, formatDateTime, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardBody } from "@/components/ui/card";
+import { IconDisc, Meter } from "@/components/ui/stat-card";
+import { Card } from "@/components/ui/card";
 import { EmptyState, Menu, MenuItem, PageHeader, Skeleton } from "@/components/ui/misc";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { PeriodStatusBadge } from "@/components/finance/status";
@@ -39,14 +40,14 @@ export default function PeriodsPage() {
     return includeClosed ? rows : rows.filter((period) => period.status === "OPEN");
   }, [list.data, includeClosed]);
 
-  const currentOpen = useMemo(
-    () => (list.data ?? []).find((period) => period.status === "OPEN") ?? null,
-    [list.data],
-  );
-
   if (!ready) return <NoCompany />;
   const canClose = can("periods.close");
   const today = todayIso();
+  // Books close in order, so the next one to close is the oldest open period that has ended.
+  const open = (list.data ?? []).filter((period) => period.status === "OPEN");
+  const overdue = open.filter((period) => period.endDate < today).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const currentOpen = overdue[0] ?? open.find((period) => period.startDate <= today && period.endDate >= today) ?? open[0] ?? null;
+  const isOverdue = Boolean(currentOpen && currentOpen.endDate < today);
 
   async function toggle(period: AccountingPeriod) {
     if (!organisation || !entity) return;
@@ -86,53 +87,52 @@ export default function PeriodsPage() {
       />
 
       {currentOpen ? (
-        <Card
-          className={cn(
-            "relative overflow-hidden",
-            currentOpen.endDate < today ? "border-warning/30" : "border-primary/20",
-          )}
-        >
-          <CardBody className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <span className="flex size-10 items-center justify-center rounded-md border border-line bg-surface text-primary shadow-sm">
-                <CalendarRange className="size-4.5" />
-              </span>
+        <section className={cn("rounded-[var(--radius-card)] p-6", isOverdue ? "bg-ink text-ink-foreground" : "border border-[color:var(--card-border)] bg-surface shadow-[var(--shadow-card)]")}>
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <div className="flex items-start gap-4">
+              <IconDisc tone={isOverdue ? "warning" : "primary"} size="lg">
+                <CalendarRange />
+              </IconDisc>
               <div>
-                <div className="flex items-center gap-2">
-                  <p className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-faint">
-                    Current open period
-                  </p>
-                  <PeriodStatusBadge status="OPEN" />
-                </div>
-                <p className="mt-1 text-[17px] font-semibold tracking-[-0.02em]">{currentOpen.name}</p>
-                <p className="mt-0.5 text-[12.5px] text-muted">
-                  {formatDate(currentOpen.startDate)} – {formatDate(currentOpen.endDate)} ·{" "}
-                  {currentOpen.postedJournals} posted journal
+                <p className={cn("text-[13px]", isOverdue ? "text-ink-muted" : "text-muted")}>
+                  {isOverdue
+                    ? `${overdue.length} period${overdue.length === 1 ? "" : "s"} past ${overdue.length === 1 ? "its" : "their"} end date · close the oldest first`
+                    : "Current period · open for postings"}
+                </p>
+                <p className="mt-1 font-display text-[24px] font-medium tracking-[-0.03em]">{currentOpen.name}</p>
+                <p className={cn("mt-1 text-[13px]", isOverdue ? "text-ink-muted" : "text-muted")}>
+                  {formatDate(currentOpen.startDate)} – {formatDate(currentOpen.endDate)} · {currentOpen.postedJournals} posted journal
                   {currentOpen.postedJournals === 1 ? "" : "s"}
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {currentOpen.endDate < today ? (
-                <Badge tone="warning" dot>
-                  Past its end date
-                </Badge>
-              ) : null}
-              {canClose ? (
-                <Button
-                  variant="primary"
-                  loading={busyId === currentOpen.id}
-                  onClick={() => void toggle(currentOpen)}
-                >
-                  <Lock className="size-3.5" />
-                  Close period
-                </Button>
-              ) : (
-                <Badge tone="neutral">Ask an accountant to close</Badge>
-              )}
+            {canClose ? (
+              <Button
+                variant={isOverdue ? "inverse" : "secondary"}
+                loading={busyId === currentOpen.id}
+                onClick={() => void toggle(currentOpen)}
+              >
+                <Lock className="size-4" />
+                {isOverdue ? `Close ${currentOpen.name}` : "Close early"}
+              </Button>
+            ) : (
+              <Badge tone="neutral">Ask an accountant to close</Badge>
+            )}
+          </div>
+          {isOverdue && open.length > 0 ? (
+            <div className="mt-5 flex items-center gap-3 text-[12.5px] text-ink-muted">
+              <Meter
+                tone="primary"
+                value={((list.data ?? []).filter((period) => period.status === "CLOSED").length / Math.max((list.data ?? []).filter((period) => period.endDate < today).length, 1)) * 100}
+                label="Ended periods that are closed"
+                onDark
+              />
+              <span className="shrink-0">
+                {(list.data ?? []).filter((period) => period.status === "CLOSED").length} of {(list.data ?? []).filter((period) => period.endDate < today).length} ended periods closed
+              </span>
             </div>
-          </CardBody>
-        </Card>
+          ) : null}
+        </section>
       ) : null}
 
       {list.error ? (
@@ -164,7 +164,7 @@ export default function PeriodsPage() {
                 >
                   <span
                     className={cn(
-                      "flex size-9 shrink-0 items-center justify-center rounded-md ring-1 ring-inset",
+                      "flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset",
                       open
                         ? overdue
                           ? "bg-warning-soft text-warning ring-warning/20"
@@ -188,13 +188,13 @@ export default function PeriodsPage() {
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <p className="money text-[13px] font-medium">{period.postedJournals}</p>
-                      <p className="text-[10.5px] uppercase tracking-[0.06em] text-faint">journals</p>
+                      <p className="text-[12px] text-faint">journals</p>
                     </div>
                     {canClose ? (
                       <Menu
                         trigger={
                           <button
-                            className="rounded-md p-1.5 text-faint hover:bg-surface-2 hover:text-foreground"
+                            className="rounded-lg p-1.5 text-faint hover:bg-surface-2 hover:text-foreground"
                             aria-label="Period actions"
                           >
                             <MoreHorizontal className="size-4" />

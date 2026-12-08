@@ -160,6 +160,7 @@ export function InvoiceDetailModal({
   return (
     <Modal
       open={Boolean(invoiceId)}
+      variant="drawer"
       onClose={onClose}
       title={invoice ? invoice.number ?? (isInvoice ? "Invoice" : "Bill") : isInvoice ? "Invoice" : "Bill"}
       description={
@@ -206,17 +207,17 @@ export function InvoiceDetailModal({
           <Skeleton className="h-48 w-full" />
         </div>
       ) : detail.error ? (
-        <p className="rounded-md bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
+        <p className="rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
           {errorMessage(detail.error)}
         </p>
       ) : invoice ? (
         <div className="space-y-4">
           {error ? (
-            <p className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</p>
+            <p className="rounded-lg border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{error}</p>
           ) : null}
 
           <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
-            <div className="rounded-md border border-line bg-surface-2/50 p-4">
+            <div className="rounded-lg border border-line bg-surface-2/50 p-4">
               <div className="flex items-center gap-2.5">
                 <Avatar name={invoice.contact.name} size="md" />
                 <div className="min-w-0">
@@ -235,29 +236,29 @@ export function InvoiceDetailModal({
                 <div><dt className="text-faint">Created</dt><dd className="mt-0.5">{formatDateTime(invoice.createdAt)}</dd></div>
               </dl>
               {invoice.notes ? (
-                <p className="mt-3 rounded-md bg-surface px-2.5 py-2 text-[12px] leading-5 text-muted ring-1 ring-inset ring-line">
+                <p className="mt-3 rounded-lg bg-surface px-2.5 py-2 text-[12px] leading-5 text-muted ring-1 ring-inset ring-line">
                   {invoice.notes}
                 </p>
               ) : null}
             </div>
 
             <div className="grid grid-rows-3 gap-2">
-              <div className="flex items-center justify-between rounded-md border border-line px-3.5 py-2.5">
+              <div className="flex items-center justify-between rounded-lg border border-line px-3.5 py-2.5">
                 <span className="text-[11.5px] text-faint">Total</span>
                 <span className="money text-[15px] font-semibold">{formatMoney(invoice.total, currency)}</span>
               </div>
-              <div className="flex items-center justify-between rounded-md border border-line px-3.5 py-2.5">
+              <div className="flex items-center justify-between rounded-lg border border-line px-3.5 py-2.5">
                 <span className="text-[11.5px] text-faint">{isInvoice ? "Received" : "Paid"}</span>
                 <span className="money text-[15px] font-medium text-success">{formatMoney(invoice.amountPaid, currency)}</span>
               </div>
-              <div className="flex items-center justify-between rounded-md border border-primary/20 bg-primary-soft/60 px-3.5 py-2.5">
+              <div className="flex items-center justify-between rounded-lg border border-primary/20 bg-primary-soft/60 px-3.5 py-2.5">
                 <span className="text-[11.5px] font-medium text-primary">Balance due</span>
                 <span className="money text-[17px] font-semibold text-primary">{formatMoney(invoice.balanceDue, currency)}</span>
               </div>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-md border border-line">
+          <div className="overflow-hidden rounded-lg border border-line">
             <Table>
               <THead>
                 <tr>
@@ -299,11 +300,11 @@ export function InvoiceDetailModal({
               {invoice.status === "PAID" ? <Badge tone="success" dot>Paid in full</Badge> : null}
             </div>
             {invoice.payments.length === 0 ? (
-              <div className="rounded-md border border-dashed border-line px-4 py-5 text-center text-[12.5px] text-muted">
+              <div className="rounded-lg border border-dashed border-line px-4 py-5 text-center text-[12.5px] text-muted">
                 No payments recorded yet.
               </div>
             ) : (
-              <div className="overflow-hidden rounded-md border border-line">
+              <div className="overflow-hidden rounded-lg border border-line">
                 <Table>
                   <THead>
                     <tr>
@@ -359,7 +360,7 @@ export function InvoiceDetailModal({
           </div>
 
           {voidOpen ? (
-            <div className="space-y-3 rounded-md border border-danger/25 bg-danger-soft/40 p-3.5">
+            <div className="space-y-3 rounded-lg border border-danger/25 bg-danger-soft/40 p-3.5">
               <p className="flex items-center gap-2 text-[12.5px] font-medium text-danger">
                 <AlertTriangle className="size-3.5" /> Void this {noun}? A reversing journal keeps the trail.
               </p>
@@ -369,7 +370,7 @@ export function InvoiceDetailModal({
                   value={voidReason}
                   onChange={(event) => setVoidReason(event.target.value)}
                   placeholder={isInvoice ? "Wrong customer, duplicate…" : "Duplicate bill, wrong supplier…"}
-                  className="h-9 w-full rounded-md border border-line-strong bg-surface px-2.5 text-[12.5px] focus:border-primary focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-line-strong bg-surface px-2.5 text-[12.5px] focus:border-primary focus:outline-none"
                 />
               </Field>
               <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -379,7 +380,7 @@ export function InvoiceDetailModal({
                     type="date"
                     value={voidDate}
                     onChange={(event) => setVoidDate(event.target.value)}
-                    className="h-9 w-full rounded-md border border-line-strong bg-surface px-2.5 text-[12.5px] focus:border-primary focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-line-strong bg-surface px-2.5 text-[12.5px] focus:border-primary focus:outline-none"
                   />
                 </Field>
                 <div className="flex items-end gap-2">
@@ -391,7 +392,7 @@ export function InvoiceDetailModal({
           ) : null}
 
           {confirmDelete ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger/25 bg-danger-soft/40 px-3.5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/25 bg-danger-soft/40 px-3.5 py-3">
               <p className="text-[12.5px] text-danger">Delete this draft? This cannot be undone.</p>
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>

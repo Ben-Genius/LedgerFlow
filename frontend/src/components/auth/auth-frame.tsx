@@ -22,7 +22,7 @@ export function AuthFrame({
 
   return (
     <div className="grid min-h-screen bg-background p-0 lg:grid-cols-[1fr_1fr] lg:gap-3 lg:p-3">
-      <aside className="relative hidden overflow-hidden rounded-md bg-ink text-ink-foreground lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden rounded-lg bg-ink text-ink-foreground lg:flex lg:flex-col lg:justify-between">
         {/* Two soft violet arcs, echoing the gauge on the dashboard */}
         <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full border-[56px] border-primary/25" />
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-[300px] rounded-full border border-white/10" />
@@ -31,7 +31,7 @@ export function AuthFrame({
         </div>
 
         <div className="relative px-10 xl:px-14">
-          <p className="inline-flex rounded-md border border-white/15 px-3 py-1 text-[12.5px] text-ink-muted">
+          <p className="inline-flex rounded-lg border border-white/15 px-3 py-1 text-[12.5px] text-ink-muted">
             Accounting for Ghanaian businesses
           </p>
           <h1 className="mt-5 max-w-[16ch] font-display text-[44px] font-medium leading-[1.04] tracking-[-0.04em] xl:text-[54px]">
@@ -52,10 +52,10 @@ export function AuthFrame({
           </ul>
 
           {/* A page from the ledger: ruled lines, a double rule under the total. */}
-          <figure className="mt-10 max-w-md rounded-md bg-white p-6 text-[#101114] shadow-pop">
+          <figure className="mt-10 max-w-md rounded-lg bg-white p-6 text-[#101114] shadow-pop">
             <figcaption className="flex items-baseline justify-between border-b-2 border-[#101114] pb-2.5">
               <span className="font-display text-[17px] font-medium tracking-[-0.02em]">Trial balance</span>
-              <span className="rounded-md bg-[#efebff] px-2.5 py-0.5 text-[11.5px] font-medium text-[#6e47ff]">30 Nov 2026</span>
+              <span className="rounded-lg bg-[#efebff] px-2.5 py-0.5 text-[11.5px] font-medium text-[#6e47ff]">30 Nov 2026</span>
             </figcaption>
             <table className="mt-1 w-full text-[13px]">
               <thead>
@@ -97,7 +97,7 @@ export function AuthFrame({
         </div>
       </aside>
 
-      <main className="flex min-h-screen flex-col rounded-md bg-surface lg:min-h-0">
+      <main className="flex min-h-screen flex-col rounded-lg bg-surface lg:min-h-0">
         <div className="flex items-center justify-between px-5 pt-5 lg:hidden">
           <Brand />
         </div>

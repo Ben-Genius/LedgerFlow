@@ -66,23 +66,23 @@ export default function SettingsPage() {
           />
           <CardBody className="grid gap-3 pt-0 sm:grid-cols-2">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Name</p>
+              <p className="text-[12.5px] text-faint">Name</p>
               <p className="mt-0.5 text-[13.5px] font-medium">{organisation?.name}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Workspace</p>
+              <p className="text-[12.5px] text-faint">Workspace</p>
               <p className="mt-0.5 font-mono text-[12.5px] text-muted">{organisation?.slug}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Country</p>
+              <p className="text-[12.5px] text-faint">Country</p>
               <p className="mt-0.5 text-[13px]">{organisation?.countryCode}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Reporting currency</p>
+              <p className="text-[12.5px] text-faint">Reporting currency</p>
               <p className="mt-0.5 text-[13px]">{organisation?.baseCurrency}</p>
             </div>
             <div className="sm:col-span-2">
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Signed in as</p>
+              <p className="text-[12.5px] text-faint">Signed in as</p>
               <p className="mt-0.5 flex items-center gap-2 text-[13px]">
                 <UserRound className="size-3.5 text-faint" />
                 {me?.user?.fullName ?? me?.user?.email}
@@ -118,7 +118,7 @@ export default function SettingsPage() {
                 (permission) => (
                   <span
                     key={permission}
-                    className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-[10.5px] text-muted"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-0.5 text-[10.5px] text-muted"
                   >
                     {can(permission) ? (
                       <Check className="size-3 text-success" />
@@ -175,14 +175,14 @@ export default function SettingsPage() {
                       <Tr key={row.id} className={active ? "bg-primary-soft/30" : undefined}>
                         <Td>
                           <div className="flex items-center gap-2.5">
-                            <span className="flex size-8 items-center justify-center rounded-md bg-surface-2 text-muted ring-1 ring-inset ring-line">
+                            <span className="flex size-8 items-center justify-center rounded-lg bg-surface-2 text-muted ring-1 ring-inset ring-line">
                               <Building2 className="size-3.5" />
                             </span>
                             <div className="min-w-0">
                               <p className="flex items-center gap-1.5 text-[13px] font-medium">
                                 {row.name}
                                 {row.isDefault ? <Badge tone="neutral">Default</Badge> : null}
-                                {active ? <Badge tone="success" dot>Active</Badge> : null}
+                                {active ? <Badge tone="primary">Current</Badge> : null}
                               </p>
                               <p className="truncate text-[11px] text-faint">
                                 {row.legalName ?? "No legal name"}

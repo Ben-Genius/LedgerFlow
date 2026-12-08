@@ -17,6 +17,7 @@ import type { AuditLog, Paged } from "@/lib/api/types";
 import { formatDateTime, timeAgo } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
 import { Select } from "@/components/ui/input";
@@ -135,25 +136,10 @@ export default function AuditPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardBody className="flex items-center gap-3 py-4">
-            <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary"><ScrollText className="size-4" /></span>
-            <div><p className="text-[11px] uppercase tracking-[0.06em] text-faint">Entries</p><p className="money text-[18px] font-semibold">{total}</p></div>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody className="flex items-center gap-3 py-4">
-            <span className="flex size-9 items-center justify-center rounded-full bg-info-soft text-info"><Database className="size-4" /></span>
-            <div><p className="text-[11px] uppercase tracking-[0.06em] text-faint">Tables watched</p><p className="money text-[18px] font-semibold">{new Set(rows.map((row) => row.tableName)).size || "—"}</p></div>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody className="flex items-center gap-3 py-4">
-            <span className="flex size-9 items-center justify-center rounded-full bg-surface-2 text-muted"><History className="size-4" /></span>
-            <div><p className="text-[11px] uppercase tracking-[0.06em] text-faint">Latest</p><p className="text-[13px] font-medium">{rows[0] ? timeAgo(rows[0].occurredAt) : "—"}</p></div>
-          </CardBody>
-        </Card>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
+        <StatCard label="Entries" icon={<ScrollText />} tone="primary" value={total} hint="Recorded changes" />
+        <StatCard label="Record types" icon={<Database />} tone="info" value={new Set(rows.map((row) => row.tableName)).size || "—"} hint="Touched in this list" />
+        <StatCard label="Latest change" icon={<History />} value={rows[0] ? timeAgo(rows[0].occurredAt) : "—"} hint={rows[0] ? formatDateTime(rows[0].occurredAt) : undefined} />
       </div>
 
       <Card>
@@ -232,7 +218,7 @@ export default function AuditPage() {
                           <tr className="bg-surface-2/50">
                             <td />
                             <td colSpan={5} className="px-3 pb-3 pt-1">
-                              <div className="rounded-md border border-line bg-surface p-3">
+                              <div className="rounded-lg border border-line bg-surface p-3">
                                 <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-faint">
                                   <span>Actor</span>
                                   <span className="font-mono text-[10.5px] text-muted">{row.actorUserId ?? "system"}</span>
@@ -240,7 +226,7 @@ export default function AuditPage() {
                                   <span>Legal entity</span>
                                   <span className="font-mono text-[10.5px] text-muted">{row.legalEntityId ?? "—"}</span>
                                 </div>
-                                <pre className="max-h-64 overflow-auto rounded-md bg-surface-2 p-2.5 font-mono text-[10.5px] leading-5 text-muted">
+                                <pre className="max-h-64 overflow-auto rounded-lg bg-surface-2 p-2.5 font-mono text-[10.5px] leading-5 text-muted">
 {JSON.stringify(row.changes, null, 2)}
                                 </pre>
                               </div>

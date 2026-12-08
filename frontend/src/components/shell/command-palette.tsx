@@ -146,7 +146,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="animate-pop relative w-full max-w-lg overflow-hidden rounded-md border border-line bg-elevated shadow-pop"
+        className="animate-pop relative w-full max-w-lg overflow-hidden rounded-lg border border-line bg-elevated shadow-pop"
       >
         <div className="flex items-center gap-2.5 border-b border-line px-4">
           <Search className="size-4 shrink-0 text-faint" />
@@ -169,7 +169,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             placeholder="Jump to a page or action…"
             className="h-12 w-full bg-transparent text-sm text-foreground placeholder:text-faint focus:outline-none"
           />
-          <kbd className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-faint">esc</kbd>
+          <kbd className="rounded-lg border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-faint">esc</kbd>
         </div>
         <div ref={listRef} className="max-h-[52vh] overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
@@ -190,7 +190,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     onMouseEnter={() => setActive(index)}
                     onClick={() => command.run()}
                     className={cn(
-                      "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors",
+                      "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors",
                       index === active ? "bg-primary-soft text-primary" : "text-foreground hover:bg-surface-2",
                     )}
                   >

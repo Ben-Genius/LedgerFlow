@@ -2,7 +2,7 @@
 
 import { useOpenFromQuery } from "@/lib/hooks/use-open-from-query";
 import { useMemo, useState } from "react";
-import { ArchiveRestore, Mail, MoreHorizontal, Pencil, Phone, Plus, UserPlus, Users } from "lucide-react";
+import { ArchiveRestore, CalendarClock, Mail, MoreHorizontal, Pencil, Phone, Plus, UserPlus, Users } from "lucide-react";
 import { useOrg } from "@/lib/providers/org-provider";
 import { useToast } from "@/lib/providers/toast-provider";
 import { useApi, errorMessage } from "@/lib/hooks/use-api";
@@ -11,6 +11,7 @@ import type { Contact } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Meter, StatCard } from "@/components/ui/stat-card";
 import { Card, CardBody } from "@/components/ui/card";
 import { Avatar, EmptyState, Menu, MenuItem, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
 import { Table, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
@@ -86,10 +87,17 @@ export function ContactsView({ role }: { role: "customer" | "supplier" }) {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardBody className="py-4"><p className="text-[11px] uppercase tracking-[0.06em] text-faint">Active {plural.toLowerCase()}</p><p className="money mt-1 text-[19px] font-semibold">{active.length}</p></CardBody></Card>
-        <Card><CardBody className="py-4"><p className="text-[11px] uppercase tracking-[0.06em] text-faint">With an email</p><p className="money mt-1 text-[19px] font-semibold">{withEmail}</p></CardBody></Card>
-        <Card><CardBody className="py-4"><p className="text-[11px] uppercase tracking-[0.06em] text-faint">Average terms</p><p className="money mt-1 text-[19px] font-semibold">{avgTerms} <span className="text-[12px] font-normal text-faint">days</span></p></CardBody></Card>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
+        <StatCard label={`Active ${plural.toLowerCase()}`} icon={<Users />} tone="primary" value={active.length} />
+        <StatCard
+          label="With an email"
+          icon={<Mail />}
+          value={withEmail}
+          hint={active.length ? `${Math.round((withEmail / Math.max(active.length, 1)) * 100)}% can receive documents by email` : undefined}
+        >
+          {active.length ? <Meter tone="primary" value={(withEmail / active.length) * 100} label="Share with an email address" /> : null}
+        </StatCard>
+        <StatCard label="Average terms" icon={<CalendarClock />} value={`${avgTerms} days`} hint="Payment terms across active contacts" />
       </div>
 
       <Card>
@@ -167,7 +175,7 @@ export function ContactsView({ role }: { role: "customer" | "supplier" }) {
                         {canManage ? (
                           <Menu
                             trigger={
-                              <button className="rounded-md p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Contact actions">
+                              <button className="rounded-lg p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Contact actions">
                                 <MoreHorizontal className="size-4" />
                               </button>
                             }

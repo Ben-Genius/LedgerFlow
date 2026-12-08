@@ -5,8 +5,9 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  CalendarRange,
   CheckCircle2,
-  Filter,
+  FileClock,
   MoreHorizontal,
   Plus,
   RotateCcw,
@@ -23,11 +24,12 @@ import type { FinancialAccount, Paged, Transaction } from "@/lib/api/types";
 import { formatDate, formatDateTime, formatMoney, parseMoney, todayIso } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardBody } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { IconDisc, StatCard, Toolbar } from "@/components/ui/stat-card";
 import { EmptyState, Menu, MenuItem, Money, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
 import { Select, Field, inputClass as sharedInputClass } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { Table, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
+import { Table, TableWrap, TBody, Td, Th, THead, Tr, TableEmpty } from "@/components/ui/table";
 import { TransactionStatusBadge } from "@/components/finance/status";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { TransactionModal } from "@/components/finance/transaction-modal";
@@ -71,6 +73,10 @@ export default function TransactionsPage() {
       })}`
     : null;
   const list = useApi<Paged<Transaction>>(entityId ? path : null);
+  // Entries recorded but not yet in the ledger, across every page.
+  const drafts = useApi<Paged<Transaction>>(
+    entityId ? `/legal-entities/${entityId}/transactions?status=DRAFT&pageSize=1` : null,
+  );
 
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -181,114 +187,105 @@ export default function TransactionsPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardBody className="flex items-center gap-3 py-4">
-            <span className="flex size-9 items-center justify-center rounded-full bg-success-soft text-success">
-              <ArrowDownLeft className="size-4" />
-            </span>
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Money in</p>
-              <p className="money text-[17px] font-semibold">{formatMoney(totals.income, currency)}</p>
-            </div>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody className="flex items-center gap-3 py-4">
-            <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent">
-              <ArrowUpRight className="size-4" />
-            </span>
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Money out</p>
-              <p className="money text-[17px] font-semibold">{formatMoney(totals.expense, currency)}</p>
-            </div>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody className="flex items-center gap-3 py-4">
-            <span className="flex size-9 items-center justify-center rounded-full bg-info-soft text-info">
-              <ArrowLeftRight className="size-4" />
-            </span>
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-faint">Net on this page</p>
-              <p className={cn("money text-[17px] font-semibold", totals.income - totals.expense >= 0 ? "text-success" : "text-danger")}>
-                {formatMoney(totals.income - totals.expense, currency)}
-              </p>
-            </div>
-          </CardBody>
-        </Card>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard label="Money in" icon={<ArrowDownLeft />} tone="primary" value={formatMoney(totals.income, currency)} hint="Posted, in this list" />
+        <StatCard label="Money out" icon={<ArrowUpRight />} tone="accent" value={formatMoney(totals.expense, currency)} hint="Posted, in this list" />
+        <StatCard
+          label="Net movement"
+          icon={<ArrowLeftRight />}
+          value={formatMoney(totals.income - totals.expense, currency)}
+          valueTone={totals.income - totals.expense >= 0 ? "success" : "danger"}
+          hint="Money in less money out"
+        />
+        <button
+          type="button"
+          onClick={() => { setStatus("DRAFT"); setPage(1); }}
+          className="text-left focus-visible:outline-offset-4"
+          aria-label="Show drafts to post"
+        >
+          <StatCard
+            label="Drafts to post"
+            icon={<FileClock />}
+            tone={(drafts.data?.total ?? 0) > 0 ? "warning" : "neutral"}
+            value={drafts.data?.total ?? 0}
+            valueTone={(drafts.data?.total ?? 0) > 0 ? "warning" : undefined}
+            hint={(drafts.data?.total ?? 0) > 0 ? "Not in the ledger yet · show them" : "Everything is posted"}
+            className="h-full transition-shadow hover:shadow-pop"
+          />
+        </button>
       </div>
 
-      <Card>
-        <CardBody className="space-y-3 pb-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Search description, counterparty or reference"
-              className="min-w-56 flex-1 sm:max-w-xs"
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }} aria-label="Type" className="w-auto min-w-32">
-                <option value="">All types</option>
-                <option value="INCOME">Money in</option>
-                <option value="EXPENSE">Money out</option>
-                <option value="TRANSFER">Transfers</option>
-              </Select>
-              <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} aria-label="Status" className="w-auto min-w-32">
-                <option value="">All statuses</option>
-                <option value="DRAFT">Draft</option>
-                <option value="POSTED">Posted</option>
-                <option value="VOIDED">Voided</option>
-              </Select>
-              <Select value={accountId} onChange={(event) => { setAccountId(event.target.value); setPage(1); }} aria-label="Account" className="w-auto min-w-36">
-                <option value="">All accounts</option>
-                {(accounts.data ?? []).map((account) => (
-                  <option key={account.id} value={account.id}>{account.name}</option>
-                ))}
-              </Select>
+      <Card className="overflow-hidden">
+        <Toolbar
+          end={
+            <div className="flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-[13px] text-muted">
+              <CalendarRange className="size-4 text-faint" />
+              <input
+                type="date"
+                aria-label="From date"
+                value={from}
+                onChange={(event) => { setFrom(event.target.value); setPage(1); }}
+                className="h-10 bg-transparent text-[13px] text-foreground focus:outline-none"
+              />
+              <span className="text-faint">–</span>
+              <input
+                type="date"
+                aria-label="To date"
+                value={to}
+                onChange={(event) => { setTo(event.target.value); setPage(1); }}
+                className="h-10 bg-transparent text-[13px] text-foreground focus:outline-none"
+              />
             </div>
-            {filtered ? (
-              <Button size="sm" variant="ghost" onClick={resetFilters}>
-                <RotateCcw className="size-3.5" />
-                Reset
-              </Button>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
-            <Filter className="size-3.5 text-faint" />
-            <span>Date range</span>
-            <input
-              type="date"
-              value={from}
-              onChange={(event) => { setFrom(event.target.value); setPage(1); }}
-              className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
-            />
-            <span className="text-faint">to</span>
-            <input
-              type="date"
-              value={to}
-              onChange={(event) => { setTo(event.target.value); setPage(1); }}
-              className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none"
-            />
-          </div>
-        </CardBody>
+          }
+        >
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search description, counterparty or reference"
+            className="min-w-56 flex-1 sm:max-w-xs"
+          />
+          <Select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }} aria-label="Type" className="w-auto min-w-32">
+            <option value="">All types</option>
+            <option value="INCOME">Money in</option>
+            <option value="EXPENSE">Money out</option>
+            <option value="TRANSFER">Transfers</option>
+          </Select>
+          <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} aria-label="Status" className="w-auto min-w-32">
+            <option value="">All statuses</option>
+            <option value="DRAFT">Draft</option>
+            <option value="POSTED">Posted</option>
+            <option value="VOIDED">Voided</option>
+          </Select>
+          <Select value={accountId} onChange={(event) => { setAccountId(event.target.value); setPage(1); }} aria-label="Account" className="w-auto min-w-36">
+            <option value="">All accounts</option>
+            {(accounts.data ?? []).map((account) => (
+              <option key={account.id} value={account.id}>{account.name}</option>
+            ))}
+          </Select>
+          {filtered ? (
+            <Button size="sm" variant="ghost" onClick={resetFilters}>
+              <RotateCcw className="size-3.5" />
+              Reset
+            </Button>
+          ) : null}
+        </Toolbar>
 
         {list.error ? (
           <div className="px-5 pb-5">
             <ErrorBlock message={errorMessage(list.error)} onRetry={() => list.mutate()} />
           </div>
         ) : (
+          <TableWrap>
           <Table>
             <THead>
               <tr>
-                <Th>Date</Th>
+                <Th className="hidden sm:table-cell">Date</Th>
                 <Th>Description</Th>
-                <Th>Account</Th>
-                <Th>Category</Th>
+                <Th className="hidden md:table-cell">Account</Th>
+                <Th className="hidden xl:table-cell">Category</Th>
                 <Th numeric>Amount</Th>
-                <Th>Status</Th>
-                <Th />
+                <Th className="hidden sm:table-cell">Status</Th>
+                <Th className="hidden sm:table-cell" />
               </tr>
             </THead>
             <TBody>
@@ -302,29 +299,41 @@ export default function TransactionsPage() {
                   ))
                 : rows.map((tx) => (
                     <Tr key={tx.id} className="cursor-pointer" onClick={() => setSelected(tx)}>
-                      <Td className="whitespace-nowrap text-[12px] text-muted">{formatDate(tx.transactionDate)}</Td>
+                      <Td className="hidden whitespace-nowrap text-[13px] text-muted sm:table-cell">{formatDate(tx.transactionDate)}</Td>
                       <Td>
-                        <div className="max-w-[260px] truncate text-[13px] font-medium">{tx.description}</div>
-                        <div className="text-[11px] text-faint">
-                          {tx.counterparty || tx.reference || tx.type.charAt(0) + tx.type.slice(1).toLowerCase()}
+                        <div className="flex items-center gap-3">
+                          <IconDisc tone={tx.type === "INCOME" ? "primary" : tx.type === "EXPENSE" ? "accent" : "neutral"}>
+                            {tx.type === "INCOME" ? <ArrowDownLeft /> : tx.type === "EXPENSE" ? <ArrowUpRight /> : <ArrowLeftRight />}
+                          </IconDisc>
+                          <div className="min-w-0">
+                            <div className="max-w-[150px] truncate text-[13.5px] sm:max-w-[240px] font-medium">{tx.description}</div>
+                            <div className="max-w-[150px] truncate text-[12px] sm:max-w-[240px] text-faint">
+                              <span className="sm:hidden">{formatDate(tx.transactionDate)} · </span>
+                              {tx.counterparty || tx.reference || tx.type.charAt(0) + tx.type.slice(1).toLowerCase()}
+                            </div>
+                          </div>
                         </div>
                       </Td>
-                      <Td className="whitespace-nowrap text-[12px] text-muted">{tx.financialAccount.name}</Td>
-                      <Td className="max-w-[160px] truncate text-[12px] text-muted">
+                      <Td className="hidden whitespace-nowrap text-[13px] text-muted md:table-cell">{tx.financialAccount.name}</Td>
+                      <Td className="hidden max-w-[180px] truncate text-[13px] text-muted xl:table-cell">
                         {tx.type === "TRANSFER"
                           ? `→ ${tx.toFinancialAccount?.name ?? "—"}`
                           : tx.categoryAccount
                             ? `${tx.categoryAccount.code} · ${tx.categoryAccount.name}`
                             : "—"}
                       </Td>
-                      <Td numeric className={tx.type === "INCOME" ? "text-success" : tx.type === "EXPENSE" ? "text-foreground" : "text-info"}>
+                      <Td numeric className={cn("whitespace-nowrap font-medium", tx.type === "INCOME" ? "text-success" : "text-foreground")}>
                         <Money value={tx.amount} currency={currency} />
+                        {/* Phones: status under the amount; row actions live in the detail drawer. */}
+                        <div className="mt-1 sm:hidden">
+                          <TransactionStatusBadge status={tx.status} />
+                        </div>
                       </Td>
-                      <Td><TransactionStatusBadge status={tx.status} /></Td>
-                      <Td onClick={(event) => event.stopPropagation()}>
+                      <Td className="hidden sm:table-cell"><TransactionStatusBadge status={tx.status} /></Td>
+                      <Td className="hidden sm:table-cell" onClick={(event) => event.stopPropagation()}>
                         <Menu
                           trigger={
-                            <button className="rounded-md p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Actions">
+                            <button className="rounded-lg p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Actions">
                               <MoreHorizontal className="size-4" />
                             </button>
                           }
@@ -352,6 +361,7 @@ export default function TransactionsPage() {
               ) : null}
             </TBody>
           </Table>
+          </TableWrap>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-[12px] text-muted">
@@ -382,6 +392,8 @@ export default function TransactionsPage() {
       {/* Detail */}
       <Modal
         open={Boolean(selected)}
+        variant="drawer"
+        size="lg"
         onClose={() => setSelected(null)}
         title={selected?.description}
         description={selected ? `${formatDate(selected.transactionDate)} · ${selected.type.charAt(0) + selected.type.slice(1).toLowerCase()}` : undefined}
@@ -405,7 +417,7 @@ export default function TransactionsPage() {
       >
         {selected ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-md border border-line bg-surface-2 px-4 py-3">
+            <div className="flex items-center justify-between rounded-lg border border-line bg-surface-2 px-4 py-3">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.07em] text-faint">Amount</p>
                 <p className="money mt-0.5 text-[24px] font-semibold tracking-[-0.02em]">{formatMoney(selected.amount, currency)}</p>
@@ -430,7 +442,7 @@ export default function TransactionsPage() {
               ))}
             </dl>
             {selected.voidReason ? (
-              <div className="rounded-md border border-line bg-surface-2 px-3 py-2 text-[12.5px]">
+              <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12.5px]">
                 <span className="text-faint">Void reason: </span>
                 {selected.voidReason}
               </div>
@@ -456,7 +468,7 @@ export default function TransactionsPage() {
         }
       >
         <div className="space-y-3.5">
-          {actionError ? <p className="rounded-md bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{actionError}</p> : null}
+          {actionError ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{actionError}</p> : null}
           <Field label="Reason" htmlFor="void-reason" required>
             <textarea
               id="void-reason"

@@ -1,19 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useOpenFromQuery } from "@/lib/hooks/use-open-from-query";
-import { CheckCircle2, FolderKanban, MoreHorizontal, Pencil, Plus, RotateCcw, TrendingUp } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FolderKanban, MoreHorizontal, Pencil, Plus, RotateCcw, TrendingDown, TrendingUp } from "lucide-react";
 import { useOrg } from "@/lib/providers/org-provider";
 import { useToast } from "@/lib/providers/toast-provider";
 import { errorMessage, useApi } from "@/lib/hooks/use-api";
 import { projectsApi } from "@/lib/api/endpoints";
 import type { Project, ProjectPnlLine, ProjectProfitAndLoss, ProjectStatus } from "@/lib/api/types";
+import { formatMoney, parseMoney } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
-import { EmptyState, Menu, MenuItem, Money, PageHeader, Skeleton, Tabs } from "@/components/ui/misc";
+import { EmptyState, Menu, MenuItem, Money, MoneyDisplay, Mono, PageHeader, Skeleton, Tabs } from "@/components/ui/misc";
 import { Table, TableWrap, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
+import { Meter, StatCard } from "@/components/ui/stat-card";
 import { ErrorBlock, NoCompany } from "@/components/finance/states";
 import { ProjectModal } from "@/components/finance/project-modal";
 
@@ -45,6 +47,16 @@ export default function ProjectsPage() {
 
   const rows = list.data ?? [];
 
+  const totals = rows.reduce(
+    (sum, project) => ({
+      revenue: sum.revenue + parseMoney(project.revenue),
+      cost: sum.cost + parseMoney(project.cost),
+      overBudget: sum.overBudget + (project.budgetUsedPercent !== null && Number(project.budgetUsedPercent) > 100 ? 1 : 0),
+    }),
+    { revenue: 0, cost: 0, overBudget: 0 },
+  );
+
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -68,6 +80,29 @@ export default function ProjectsPage() {
         value={status}
         onChange={(value) => setStatus(value as ProjectStatus | "ALL")}
       />
+
+      {rows.length ? (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <StatCard label="Revenue" icon={<TrendingUp />} tone="primary" value={formatMoney(totals.revenue, currency)} hint={`${rows.length} project${rows.length === 1 ? "" : "s"} shown`} />
+          <StatCard label="Cost" icon={<TrendingDown />} tone="accent" value={formatMoney(totals.cost, currency)} hint="Posted costs tagged to them" />
+          <StatCard
+            label="Profit"
+            icon={<CheckCircle2 />}
+            tone="success"
+            value={formatMoney(totals.revenue - totals.cost, currency)}
+            valueTone={totals.revenue - totals.cost >= 0 ? "success" : "danger"}
+            hint={totals.revenue > 0 ? `${(((totals.revenue - totals.cost) / totals.revenue) * 100).toFixed(1)}% margin` : "No revenue yet"}
+          />
+          <StatCard
+            label="Over budget"
+            icon={<AlertTriangle />}
+            tone={totals.overBudget ? "danger" : "neutral"}
+            value={totals.overBudget}
+            valueTone={totals.overBudget ? "danger" : undefined}
+            hint={totals.overBudget ? "Costs above the budget set" : "All within budget"}
+          />
+        </div>
+      ) : null}
 
       {list.error ? <ErrorBlock message={errorMessage(list.error)} onRetry={() => list.mutate()} /> : null}
 
@@ -100,7 +135,7 @@ export default function ProjectsPage() {
                 <Th numeric>Cost</Th>
                 <Th numeric>Profit</Th>
                 <Th numeric>Margin</Th>
-                <Th numeric>Budget used</Th>
+                <Th>Budget used</Th>
                 <Th />
                 </tr>
               </THead>
@@ -109,7 +144,7 @@ export default function ProjectsPage() {
                   <Tr key={project.id}>
                     <Td>
                       <button type="button" className="text-left" onClick={() => setViewing(project)}>
-                        <span className="block font-medium text-ink hover:text-primary">{project.name}</span>
+                        <span className="block font-medium text-foreground hover:text-primary">{project.name}</span>
                         <span className="flex items-center gap-2 text-[11.5px] text-faint">
                           {project.code}
                           {project.status === "COMPLETED" ? <Badge tone="neutral">Completed</Badge> : null}
@@ -121,7 +156,16 @@ export default function ProjectsPage() {
                     <Td numeric><Money value={project.cost} currency={currency} /></Td>
                     <Td numeric><Money value={project.profit} currency={currency} colored /></Td>
                     <Td numeric>{project.marginPercent !== null ? `${project.marginPercent}%` : "—"}</Td>
-                    <Td numeric>{project.budgetUsedPercent !== null ? `${project.budgetUsedPercent}%` : "—"}</Td>
+                    <Td className="min-w-40">
+                      {project.budgetUsedPercent !== null ? (
+                        <div className="flex items-center gap-2.5">
+                          <Meter value={Number(project.budgetUsedPercent)} label={`${project.name} budget used`} />
+                          <span className="money w-12 shrink-0 text-right text-[12.5px] text-muted">{project.budgetUsedPercent}%</span>
+                        </div>
+                      ) : (
+                        <span className="text-faint">No budget</span>
+                      )}
+                    </Td>
                     <Td className="w-10">
                       <Menu
                         align="right"
@@ -161,51 +205,209 @@ function ProjectPnlModal({ project, onClose, currency }: { project: Project | nu
   );
   const data = pnl.data;
 
-  function section(title: string, lines: ProjectPnlLine[], total: string) {
-    return (
-      <div className="space-y-1.5">
-        <p className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-faint">{title}</p>
-        {lines.length === 0 ? <p className="text-[12.5px] text-muted">Nothing posted yet.</p> : null}
-        {lines.map((line) => (
-          <div key={line.accountId} className="flex justify-between text-[13px]">
-            <span className="text-muted">{line.code} · {line.name}</span>
-            <Money value={line.amount} currency={currency} />
-          </div>
-        ))}
-        <div className="flex justify-between border-t border-line pt-1.5 text-[13px] font-medium">
-          <span>Total {title.toLowerCase()}</span>
-          <Money value={total} currency={currency} />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <Modal open={Boolean(project)} onClose={onClose} title={project ? `${project.code} · ${project.name}` : ""} description="Profit and loss from posted entries tagged to this project.">
+    <Modal
+      variant="drawer"
+      size="lg"
+      open={Boolean(project)}
+      onClose={onClose}
+      title={project?.name ?? ""}
+      description={project ? `${project.code}${project.contact ? ` · ${project.contact.name}` : ""} · profit and loss from posted entries` : ""}
+    >
       {pnl.error ? (
         <ErrorBlock message={errorMessage(pnl.error)} onRetry={() => pnl.mutate()} />
       ) : !data ? (
-        <Skeleton className="h-40" />
-      ) : (
-        <div className="space-y-4">
-          {section("Revenue", data.revenueByAccount, data.revenue)}
-          {section("Costs", data.costsByAccount, data.cost)}
-          <div className="flex justify-between rounded-md bg-surface-2 px-3 py-2 text-[14px] font-semibold">
-            <span>Profit{data.marginPercent !== null ? ` · ${data.marginPercent}% margin` : ""}</span>
-            <Money value={data.profit} currency={currency} colored />
-          </div>
-          {data.contractValue || data.budgetCost ? (
-            <div className="grid grid-cols-2 gap-3 text-[12.5px]">
-              {data.contractValue ? (
-                <div><p className="text-faint">Contract left to bill</p><Money value={data.revenueRemaining} currency={currency} /></div>
-              ) : null}
-              {data.budgetCost ? (
-                <div><p className="text-faint">Budget remaining</p><Money value={data.budgetRemaining} currency={currency} /></div>
-              ) : null}
-            </div>
-          ) : null}
+        <div className="space-y-3">
+          <Skeleton className="h-32" />
+          <Skeleton className="h-20" />
+          <Skeleton className="h-40" />
         </div>
+      ) : (
+        <PnlReport data={data} currency={currency} />
       )}
     </Modal>
+  );
+}
+
+function PnlReport({ data, currency }: { data: ProjectProfitAndLoss; currency: string }) {
+  const revenue = parseMoney(data.revenue);
+  const cost = parseMoney(data.cost);
+  const profit = parseMoney(data.profit);
+  const scale = Math.max(revenue, cost, 1);
+  const contract = parseMoney(data.contractValue);
+  const budget = parseMoney(data.budgetCost);
+  const billedPercent = contract > 0 ? (revenue / contract) * 100 : null;
+  const budgetPercent = data.budgetUsedPercent !== null ? Number(data.budgetUsedPercent) : null;
+
+  return (
+    <div className="space-y-6">
+      {/* Headline */}
+      <div className="rounded-[var(--radius-frame)] border border-line bg-surface-2/60 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[12px] font-medium text-faint">Profit</p>
+            <MoneyDisplay
+              value={profit}
+              currency={currency}
+              className="mt-1 text-[30px] leading-none"
+              amountClassName={profit > 0 ? "text-success" : undefined}
+            />
+          </div>
+          <div className="flex flex-col items-end gap-1.5">
+            <Badge tone={data.project.status === "COMPLETED" ? "neutral" : "primary"}>
+              {data.project.status === "COMPLETED" ? "Completed" : "Active"}
+            </Badge>
+            <span className="text-[12.5px] text-muted">
+              {data.marginPercent !== null ? `${data.marginPercent}% margin` : "No revenue yet"}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-2.5">
+          <CompareBar label="Revenue" value={data.revenue} width={(revenue / scale) * 100} barClass="bg-primary" currency={currency} />
+          <CompareBar label="Cost" value={data.cost} width={(cost / scale) * 100} barClass="bg-accent" currency={currency} />
+        </div>
+      </div>
+
+      {/* Contract and budget */}
+      {contract > 0 || budget > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {contract > 0 ? (
+            <ProgressTile
+              title="Contract billed"
+              percent={billedPercent}
+              tone="primary"
+              detail={<><Money value={data.revenue} currency={currency} /> of <Money value={data.contractValue} currency={currency} /></>}
+              remainingLabel="Left to bill"
+              remaining={data.revenueRemaining}
+              currency={currency}
+            />
+          ) : null}
+          {budget > 0 ? (
+            <ProgressTile
+              title="Budget used"
+              percent={budgetPercent}
+              detail={<><Money value={data.cost} currency={currency} /> of <Money value={data.budgetCost} currency={currency} /></>}
+              remainingLabel={parseMoney(data.budgetRemaining) < 0 ? "Over budget" : "Remaining"}
+              remaining={data.budgetRemaining}
+              currency={currency}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Statement */}
+      <div className="overflow-hidden rounded-[var(--radius-frame)] border border-line">
+        <StatementSection title="Revenue" lines={data.revenueByAccount} total={data.revenue} currency={currency} barClass="bg-primary" />
+        <StatementSection title="Costs" lines={data.costsByAccount} total={data.cost} currency={currency} barClass="bg-accent" />
+        <div className="flex items-center justify-between bg-surface-2 px-4 py-3.5">
+          <div>
+            <p className="text-[13.5px] font-semibold">Net profit</p>
+            {data.marginPercent !== null ? <p className="text-[11.5px] text-faint">{data.marginPercent}% of revenue</p> : null}
+          </div>
+          <Money value={data.profit} currency={currency} colored className="text-[15px] font-semibold" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CompareBar({ label, value, width, barClass, currency }: { label: string; value: string; width: number; barClass: string; currency: string }) {
+  return (
+    <div className="grid grid-cols-[64px_1fr_auto] items-center gap-3 text-[12.5px]">
+      <span className="text-muted">{label}</span>
+      <div className="h-2 overflow-hidden rounded-full bg-line/60">
+        <div className={`h-full rounded-full ${barClass} transition-[width] duration-500`} style={{ width: `${Math.max(width, width > 0 ? 2 : 0)}%` }} />
+      </div>
+      <Money value={value} currency={currency} className="text-right text-foreground" />
+    </div>
+  );
+}
+
+function ProgressTile({
+  title,
+  percent,
+  tone,
+  detail,
+  remainingLabel,
+  remaining,
+  currency,
+}: {
+  title: string;
+  percent: number | null;
+  tone?: "primary";
+  detail: ReactNode;
+  remainingLabel: string;
+  remaining: string | null;
+  currency: string;
+}) {
+  const over = parseMoney(remaining) < 0;
+  return (
+    <div className="rounded-[var(--radius-frame)] border border-line p-4">
+      <div className="flex items-baseline justify-between">
+        <p className="text-[12.5px] font-medium">{title}</p>
+        <span className="money text-[13px] font-semibold">{percent !== null ? `${percent.toFixed(1)}%` : "—"}</span>
+      </div>
+      <Meter value={percent ?? 0} tone={tone} className="mt-2.5" label={title} />
+      <p className="mt-2 text-[11.5px] text-faint">{detail}</p>
+      <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[12px]">
+        <span className="text-muted">{remainingLabel}</span>
+        <Money value={over ? Math.abs(parseMoney(remaining)) : remaining} currency={currency} className={over ? "text-danger font-medium" : "font-medium"} />
+      </div>
+    </div>
+  );
+}
+
+function StatementSection({
+  title,
+  lines,
+  total,
+  currency,
+  barClass,
+}: {
+  title: string;
+  lines: ProjectPnlLine[];
+  total: string;
+  currency: string;
+  barClass: string;
+}) {
+  const totalAmount = Math.abs(parseMoney(total)) || 1;
+  return (
+    <div className="border-b border-line">
+      <div className="flex items-center justify-between bg-surface-2/60 px-4 py-2">
+        <p className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-faint">{title}</p>
+        <p className="text-[11.5px] text-faint">{lines.length} account{lines.length === 1 ? "" : "s"}</p>
+      </div>
+      {lines.length === 0 ? (
+        <p className="px-4 py-4 text-[12.5px] text-muted">Nothing posted yet.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {lines.map((line) => {
+            const share = (Math.abs(parseMoney(line.amount)) / totalAmount) * 100;
+            return (
+              <li key={line.accountId} className="px-4 py-2.5">
+                <div className="flex items-center justify-between gap-3 text-[13px]">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Mono className="shrink-0 text-[11.5px] text-faint">{line.code}</Mono>
+                    <span className="truncate">{line.name}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <span className="money w-11 text-right text-[11.5px] text-faint">{share.toFixed(0)}%</span>
+                    <Money value={line.amount} currency={currency} />
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line/50">
+                  <div className={`h-full rounded-full ${barClass} opacity-70`} style={{ width: `${Math.min(share, 100)}%` }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="flex items-center justify-between px-4 py-2.5 text-[13px] font-medium">
+        <span>Total {title.toLowerCase()}</span>
+        <Money value={total} currency={currency} />
+      </div>
+    </div>
   );
 }

@@ -4,10 +4,12 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { Search } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
 import { formatMoney, formatMoneyParts } from "@/lib/format";
@@ -88,7 +90,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("skeleton rounded-md", className)} />;
+  return <div className={cn("skeleton rounded-lg", className)} />;
 }
 
 export function Avatar({
@@ -150,18 +152,27 @@ export function MoneyDisplay({
   className,
   symbolClassName,
   amountClassName,
+  mono = false,
 }: {
   value: string | number | null | undefined;
   currency?: string;
   className?: string;
   symbolClassName?: string;
   amountClassName?: string;
+  /** Monospace figure with a small faint currency mark, as on stat cards. */
+  mono?: boolean;
 }) {
   const parts = formatMoneyParts(value, currency);
   return (
     <span className={cn("money inline-flex items-baseline gap-1", className)}>
-      <span className={cn("text-muted", symbolClassName)}>{parts.symbol}</span>
-      <span className={cn("font-display tracking-[-0.035em]", parts.negative && "text-danger", amountClassName)}>
+      <span className={cn(mono ? "font-mono text-faint" : "text-muted", symbolClassName)}>{parts.symbol}</span>
+      <span
+        className={cn(
+          mono ? "font-mono tracking-[-0.04em]" : "font-display tracking-[-0.035em]",
+          parts.negative && "text-danger",
+          amountClassName,
+        )}
+      >
         {parts.negative ? "−" : ""}
         {parts.amount}
       </span>
@@ -187,7 +198,7 @@ export function SearchInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-10 w-full rounded-md border border-line bg-surface pl-10 pr-4 text-sm text-foreground placeholder:text-faint transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15"
+        className="h-10 w-full rounded-lg border border-line bg-surface pl-10 pr-4 text-sm text-foreground placeholder:text-faint transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15"
       />
     </div>
   );
@@ -211,7 +222,7 @@ export function Tabs({
   className?: string;
 }) {
   return (
-    <div className={cn("flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-md border border-[color:var(--card-border)] bg-surface p-1 shadow-[var(--shadow-card)]", className)} role="tablist">
+    <div className={cn("flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-[color:var(--card-border)] bg-surface p-1 shadow-[var(--shadow-card)]", className)} role="tablist">
       {items.map((item) => {
         const active = item.value === value;
         return (
@@ -221,7 +232,7 @@ export function Tabs({
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cn(
-              "relative flex h-8.5 shrink-0 items-center gap-1.5 rounded-md px-4 text-[13px] font-medium transition-colors",
+              "relative flex h-8.5 shrink-0 items-center gap-1.5 rounded-lg px-4 text-[13px] font-medium transition-colors",
               active
                 ? "bg-foreground text-background"
                 : "text-muted hover:bg-surface-2 hover:text-foreground",
@@ -258,12 +269,43 @@ export function Menu({
   panelClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<{ top: number; left?: number; right?: number; up: boolean } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // The panel renders in a portal with fixed positioning so overflow containers (tables, cards) never clip it.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const trigger = ref.current?.getBoundingClientRect();
+      if (!trigger) return;
+      const panelHeight = panelRef.current?.offsetHeight ?? 0;
+      const gap = 8;
+      const up = trigger.bottom + gap + panelHeight > window.innerHeight - 8 && trigger.top - gap - panelHeight > 8;
+      setPosition({
+        top: up ? trigger.top - gap - panelHeight : trigger.bottom + gap,
+        ...(align === "right" ? { right: window.innerWidth - trigger.right } : { left: trigger.left }),
+        up,
+      });
+    };
+    place();
+    // Second pass once the panel has measured its own height.
+    const frame = requestAnimationFrame(place);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      setPosition(null);
+    };
+  }, [open, align]);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!ref.current?.contains(target) && !panelRef.current?.contains(target)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -281,19 +323,30 @@ export function Menu({
       <div onClick={() => setOpen((value) => !value)} className="contents">
         {trigger}
       </div>
-      {open ? (
-        <MenuContext.Provider value={{ close: () => setOpen(false) }}>
-          <div
-            className={cn(
-              "animate-pop absolute z-50 mt-2 min-w-52 overflow-hidden rounded-md border border-line bg-elevated p-1.5 shadow-pop",
-              align === "right" ? "right-0" : "left-0",
-              panelClassName,
-            )}
-          >
-            {children}
-          </div>
-        </MenuContext.Provider>
-      ) : null}
+      {open
+        ? createPortal(
+            <MenuContext.Provider value={{ close: () => setOpen(false) }}>
+              <div
+                ref={panelRef}
+                style={{
+                  position: "fixed",
+                  top: position?.top ?? 0,
+                  left: position?.left,
+                  right: position?.right,
+                  visibility: position ? "visible" : "hidden",
+                  transformOrigin: position?.up ? "bottom" : "top",
+                }}
+                className={cn(
+                  "animate-pop z-[80] min-w-52 overflow-hidden rounded-lg border border-line bg-elevated p-1.5 shadow-pop",
+                  panelClassName,
+                )}
+              >
+                {children}
+              </div>
+            </MenuContext.Provider>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
@@ -323,7 +376,7 @@ export function MenuItem({
         menu?.close();
       }}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] transition-colors disabled:pointer-events-none disabled:opacity-50",
+        "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] transition-colors disabled:pointer-events-none disabled:opacity-50",
         danger
           ? "text-danger hover:bg-danger-soft"
           : "text-foreground hover:bg-surface-2",

@@ -42,7 +42,7 @@ export function Brand({
     <span className={cn("flex items-center gap-2.5", inverted ? "text-ink-foreground" : "text-foreground")}>
       <span
         aria-hidden
-        className="grid size-9 place-items-center rounded-md bg-primary font-display text-[17px] font-semibold leading-none text-white"
+        className="grid size-9 place-items-center rounded-lg bg-primary font-display text-[17px] font-semibold leading-none text-white"
       >
         L
       </span>
@@ -110,7 +110,7 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
       trigger={
         <button
           aria-label="Account"
-          className="flex items-center gap-2.5 rounded-md p-1 text-left transition-colors hover:bg-surface xl:pr-4"
+          className="flex items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-surface xl:pr-4"
         >
           <Avatar name={user?.fullName ?? "User"} />
           {!compact ? (
@@ -180,7 +180,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
                         onClick={onNavigate}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group flex h-11 items-center gap-3 rounded-md px-4 text-[14px] transition-colors",
+                          "group flex h-11 items-center gap-3 rounded-lg px-4 text-[14px] transition-colors",
                           active
                             ? "bg-primary font-medium text-white"
                             : "text-muted hover:bg-surface-2 hover:text-foreground",
@@ -208,9 +208,9 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 function PageFallback() {
   return (
     <div className="space-y-4" aria-busy>
-      <div className="skeleton h-11 w-72 rounded-md" />
-      <div className="skeleton h-44 rounded-md" />
-      <div className="skeleton h-72 rounded-md" />
+      <div className="skeleton h-11 w-72 rounded-lg" />
+      <div className="skeleton h-44 rounded-lg" />
+      <div className="skeleton h-72 rounded-lg" />
     </div>
   );
 }
@@ -283,7 +283,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMobileOpen(false)}
             aria-hidden
           />
-          <div className="animate-rise relative h-full w-[86%] max-w-[300px] rounded-r-md bg-surface shadow-pop">
+          <div className="animate-rise relative h-full w-[86%] max-w-[300px] rounded-r-lg bg-surface shadow-pop">
             <SidebarBody onNavigate={() => setMobileOpen(false)} />
           </div>
         </div>
@@ -312,11 +312,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="ml-auto flex items-center gap-2">
               <button
                 onClick={() => setPaletteOpen(true)}
-                className="hidden h-10 w-64 items-center gap-2.5 rounded-md bg-surface px-4 text-[13.5px] text-faint shadow-[var(--shadow-card)] transition-colors hover:text-muted md:flex"
+                className="hidden h-10 w-64 items-center gap-2.5 rounded-lg bg-surface px-4 text-[13.5px] text-faint shadow-[var(--shadow-card)] transition-colors hover:text-muted md:flex"
               >
                 <Search className="size-4" />
                 <span>Search or jump to…</span>
-                <kbd className="ml-auto flex items-center gap-0.5 rounded-md bg-surface-2 px-1.5 py-0.5 text-[10.5px] text-muted">
+                <kbd className="ml-auto flex items-center gap-0.5 rounded-lg bg-surface-2 px-1.5 py-0.5 text-[10.5px] text-muted">
                   <Command className="size-2.5" />K
                 </kbd>
               </button>

@@ -169,14 +169,14 @@ export function TransactionModal({
       }
     >
       <form id="transaction-form" onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-3 gap-1.5 rounded-md border border-line bg-surface-2 p-1">
+        <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-surface-2 p-1">
           {TYPES.map((item) => (
             <button
               key={item.value}
               type="button"
               onClick={() => setType(item.value)}
               className={cn(
-                "rounded-md px-2 py-2 text-center text-[12.5px] transition-colors",
+                "rounded-lg px-2 py-2 text-center text-[12.5px] transition-colors",
                 type === item.value
                   ? "bg-surface font-medium text-foreground shadow-[0_1px_2px_rgba(13,21,38,0.08)] ring-1 ring-line"
                   : "text-muted hover:text-foreground",
@@ -189,7 +189,7 @@ export function TransactionModal({
         </div>
 
         {error ? (
-          <div className="rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
+          <div className="rounded-lg border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
             {error}
           </div>
         ) : null}
@@ -314,7 +314,7 @@ export function TransactionModal({
           </Field>
         </div>
 
-        <div className="rounded-md border border-line bg-surface-2/60 px-3.5 py-3">
+        <div className="rounded-lg border border-line bg-surface-2/60 px-3.5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[12px] text-muted">
               {type === "TRANSFER" ? <ArrowLeftRight className="size-3.5" /> : <Landmark className="size-3.5" />}

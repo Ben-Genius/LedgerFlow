@@ -192,7 +192,7 @@ export default function ChartOfAccountsPage() {
                           {canManage ? (
                             <Menu
                               trigger={
-                                <button className="rounded-md p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Account actions">
+                                <button className="rounded-lg p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Account actions">
                                   <MoreHorizontal className="size-4" />
                                 </button>
                               }

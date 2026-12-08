@@ -22,6 +22,7 @@ export function Modal({
   footer,
   children,
   className,
+  variant = "dialog",
 }: {
   open: boolean;
   onClose: () => void;
@@ -31,7 +32,13 @@ export function Modal({
   footer?: ReactNode;
   children: ReactNode;
   className?: string;
+  /**
+   * dialog: short create, edit and confirm forms.
+   * drawer: a right-hand sheet for reading a record (invoice, journal, ledger) while keeping the list in view.
+   */
+  variant?: "dialog" | "drawer";
 }) {
+  const drawer = variant === "drawer";
   const [mounted, setMounted] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -56,7 +63,12 @@ export function Modal({
   if (!mounted || !open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-6">
+    <div
+      className={cn(
+        "fixed inset-0 z-[70] flex",
+        drawer ? "justify-end p-0 sm:p-2" : "items-end justify-center p-0 sm:items-center sm:p-6",
+      )}
+    >
       <div
         className="animate-fade absolute inset-0 bg-[rgba(10,10,14,0.38)] backdrop-blur-[3px]"
         onClick={onClose}
@@ -69,7 +81,10 @@ export function Modal({
         aria-label={typeof title === "string" ? title : undefined}
         tabIndex={-1}
         className={cn(
-          "animate-pop relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-md border border-[color:var(--card-border)] bg-surface shadow-pop outline-none sm:rounded-md",
+          "relative flex w-full flex-col overflow-hidden border border-[color:var(--card-border)] bg-surface shadow-pop outline-none",
+          drawer
+            ? "animate-drawer h-full sm:rounded-[var(--radius-frame)]"
+            : "animate-pop max-h-[92vh] rounded-t-[var(--radius-frame)] sm:rounded-[var(--radius-frame)]",
           SIZES[size],
           className,
         )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, MoreHorizontal, Plus, RotateCcw } from "lucide-react";
+import { BookOpen, CheckCircle2, FileClock, MoreHorizontal, Plus, RotateCcw } from "lucide-react";
 import { useOrg } from "@/lib/providers/org-provider";
 import { useToast } from "@/lib/providers/toast-provider";
 import { useApi, errorMessage } from "@/lib/hooks/use-api";
@@ -11,6 +11,7 @@ import { query } from "@/lib/api/client";
 import type { JournalListItem, Paged } from "@/lib/api/types";
 import { formatDate, formatMoney, parseMoney } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, Menu, MenuItem, PageHeader, SearchInput, Skeleton } from "@/components/ui/misc";
 import { Select } from "@/components/ui/input";
@@ -19,7 +20,6 @@ import { JournalSourceBadge, JournalStatusBadge } from "@/components/finance/sta
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { JournalModal } from "@/components/finance/journal-modal";
 import { JournalDetailModal } from "@/components/finance/journal-detail-modal";
-import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 25;
 
@@ -96,10 +96,17 @@ export default function JournalsPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardBody className="py-4"><p className="text-[11px] uppercase tracking-[0.06em] text-faint">Entries</p><p className="money mt-1 text-[19px] font-semibold">{total}</p></CardBody></Card>
-        <Card><CardBody className="py-4"><p className="text-[11px] uppercase tracking-[0.06em] text-faint">Posted on this page</p><p className="money mt-1 text-[19px] font-semibold">{formatMoney(totals.posted, currency)}</p></CardBody></Card>
-        <Card><CardBody className="py-4"><p className="text-[11px] uppercase tracking-[0.06em] text-faint">Drafts waiting</p><p className={cn("money mt-1 text-[19px] font-semibold", (drafts.data?.total ?? 0) > 0 && "text-warning")}>{drafts.data?.total ?? 0}</p></CardBody></Card>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
+        <StatCard label="Entries" icon={<BookOpen />} tone="primary" value={total} hint="Matching the current filters" />
+        <StatCard label="Posted value" icon={<CheckCircle2 />} tone="success" value={formatMoney(totals.posted, currency)} hint="Posted entries in this list" />
+        <StatCard
+          label="Drafts waiting"
+          icon={<FileClock />}
+          tone={(drafts.data?.total ?? 0) > 0 ? "warning" : "neutral"}
+          value={drafts.data?.total ?? 0}
+          valueTone={(drafts.data?.total ?? 0) > 0 ? "warning" : undefined}
+          hint={(drafts.data?.total ?? 0) > 0 ? "Not in the ledger until posted" : "Nothing waiting"}
+        />
       </div>
 
       <Card>
@@ -111,9 +118,9 @@ export default function JournalsPage() {
             <option value="DRAFT">Draft</option>
           </Select>
           <div className="flex items-center gap-1.5 text-[12px] text-muted">
-            <input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none" />
+            <input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="h-8 rounded-lg border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none" />
             <span className="text-faint">to</span>
-            <input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} className="h-8 rounded-md border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none" />
+            <input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} className="h-8 rounded-lg border border-line bg-surface px-2 text-[12px] focus:border-primary focus:outline-none" />
           </div>
         </CardBody>
 
@@ -152,7 +159,7 @@ export default function JournalsPage() {
                       <Td numeric>{formatMoney(row.total, currency)}</Td>
                       <Td><JournalStatusBadge status={row.status} /></Td>
                       <Td onClick={(event) => event.stopPropagation()}>
-                        <Menu trigger={<button className="rounded-md p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Journal actions"><MoreHorizontal className="size-4" /></button>}>
+                        <Menu trigger={<button className="rounded-lg p-1.5 text-faint hover:bg-surface-2 hover:text-foreground" aria-label="Journal actions"><MoreHorizontal className="size-4" /></button>}>
                           <MenuItem onClick={() => setDetailId(row.id)}>View journal</MenuItem>
                           {row.status === "DRAFT" && can("journals.post") ? (
                             <MenuItem icon={<CheckCircle2 className="size-3.5" />} onClick={() => void post(row)}>Post journal</MenuItem>

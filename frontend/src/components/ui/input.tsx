@@ -144,7 +144,7 @@ export function Checkbox({
       <input
         id={props.id ?? id}
         type="checkbox"
-        className="mt-0.5 size-4 shrink-0 rounded-md border border-line-strong accent-[var(--primary)]"
+        className="mt-0.5 size-4 shrink-0 rounded-lg border border-line-strong accent-[var(--primary)]"
         {...props}
       />
       <span className="text-sm leading-5">

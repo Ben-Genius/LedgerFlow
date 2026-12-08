@@ -111,9 +111,10 @@
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
 
-  --radius-card: 6px;
-  --radius-control: 6px;
-  --radius-field: 6px;
+  --radius-card: 12px;
+  --radius-frame: 16px;
+  --radius-control: 8px;
+  --radius-field: 8px;
 }
 
 @layer base {
@@ -216,6 +217,17 @@
   }
 }
 
+@keyframes drawer {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 @keyframes shimmer {
   100% {
     transform: translateX(100%);
@@ -230,6 +242,17 @@
 }
 .animate-pop {
   animation: pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-drawer {
+  animation: drawer 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-fade,
+  .animate-pop,
+  .animate-drawer {
+    animation: none;
+  }
 }
 
 .skeleton {

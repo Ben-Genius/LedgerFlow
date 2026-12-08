@@ -1,8 +1,22 @@
 import type { ReactNode, TableHTMLAttributes, ThHTMLAttributes, TdHTMLAttributes, HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-export function TableWrap({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("w-full overflow-x-auto", className)}>{children}</div>;
+/**
+ * Horizontal scroll on narrow screens. With `scroll`, long tables also scroll inside
+ * a fixed height so a sticky header and totals row stay in view.
+ */
+export function TableWrap({ className, scroll = false, children }: { className?: string; scroll?: boolean; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "w-full overflow-x-auto",
+        scroll && "max-h-[min(72vh,760px)] overflow-y-auto overscroll-contain",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function Table({ className, children, ...props }: TableHTMLAttributes<HTMLTableElement>) {
@@ -13,9 +27,13 @@ export function Table({ className, children, ...props }: TableHTMLAttributes<HTM
   );
 }
 
-export function THead({ children }: { children: ReactNode }) {
+export function THead({ children, sticky = false }: { children: ReactNode; sticky?: boolean }) {
   return (
-    <thead className="bg-surface-2/80">
+    <thead
+      className={cn(
+        sticky ? "sticky top-0 z-10 bg-surface-2 shadow-[inset_0_-1px_0_var(--line)]" : "bg-surface-2/80",
+      )}
+    >
       {children}
     </thead>
   );
