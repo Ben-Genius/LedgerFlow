@@ -12,7 +12,7 @@ import { useOrg } from "@/lib/providers/org-provider";
 import { useToast } from "@/lib/providers/toast-provider";
 import { useApi, errorMessage } from "@/lib/hooks/use-api";
 import { transactionsApi } from "@/lib/api/endpoints";
-import type { FinancialAccount, LedgerAccount, TransactionType } from "@/lib/api/types";
+import type { FinancialAccount, LedgerAccount, Transaction, TransactionType } from "@/lib/api/types";
 import { formatMoney, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SearchSelect } from "@/components/ui/search-select";
@@ -23,28 +23,36 @@ const TYPES: Array<{ value: TransactionType; label: string; hint: string }> = [
   { value: "TRANSFER", label: "Transfer", hint: "Between accounts" },
 ];
 
+/**
+ * Records a transaction, edits a draft (`transaction` is a draft) or corrects a posted one
+ * (`transaction` is posted: the original is voided and the corrected copy posted, together).
+ */
 export function TransactionModal({
   open,
   onClose,
   onSaved,
+  transaction = null,
 }: {
   open: boolean;
   onClose: () => void;
-  onSaved?: () => void;
+  onSaved?: (saved: Transaction) => void;
+  transaction?: Transaction | null;
 }) {
+  const mode = !transaction ? "create" : transaction.status === "DRAFT" ? "edit" : "correct";
   const { organisation, entity, currency, can } = useOrg();
   const toast = useToast();
-  const [type, setType] = useState<TransactionType>("EXPENSE");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(todayIso());
-  const [description, setDescription] = useState("");
-  const [reference, setReference] = useState("");
-  const [counterparty, setCounterparty] = useState("");
-  const [accountId, setAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [toAccountId, setToAccountId] = useState("");
-  const [projectId, setProjectId] = useState("");
+  const [type, setType] = useState<TransactionType>(transaction?.type ?? "EXPENSE");
+  const [amount, setAmount] = useState(transaction?.amount ?? "");
+  const [date, setDate] = useState(transaction?.transactionDate ?? todayIso());
+  const [description, setDescription] = useState(transaction?.description ?? "");
+  const [reference, setReference] = useState(transaction?.reference ?? "");
+  const [counterparty, setCounterparty] = useState(transaction?.counterparty ?? "");
+  const [accountId, setAccountId] = useState(transaction?.financialAccount.id ?? "");
+  const [categoryId, setCategoryId] = useState(transaction?.categoryAccount?.id ?? "");
+  const [toAccountId, setToAccountId] = useState(transaction?.toFinancialAccount?.id ?? "");
+  const [projectId, setProjectId] = useState(transaction?.project?.id ?? "");
   const [postNow, setPostNow] = useState(true);
+  const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,8 +83,9 @@ export function TransactionModal({
   useEffect(() => {
     if (!open) return;
     setError(null);
-    setPostNow(can("transactions.post"));
-  }, [open, can]);
+    setReason("");
+    setPostNow(transaction ? false : can("transactions.post"));
+  }, [open, can, transaction]);
 
   useEffect(() => {
     if (!accountId && financial.length) setAccountId(financial[0].id);
@@ -89,10 +98,10 @@ export function TransactionModal({
         const other = financial.find((account) => account.id !== accountId);
         if (other) setToAccountId(other.id);
       }
-    } else if (!categories.some((category) => category.id === categoryId)) {
+    } else if (ledger.data && !categories.some((category) => category.id === categoryId)) {
       setCategoryId(categories[0]?.id ?? "");
     }
-  }, [type, categories, categoryId, financial, accountId, toAccountId]);
+  }, [type, categories, categoryId, financial, accountId, toAccountId, ledger.data]);
 
   function reset() {
     setAmount("");
@@ -122,9 +131,13 @@ export function TransactionModal({
       setError("Choose two different accounts for a transfer.");
       return;
     }
+    if (mode === "correct" && !reason.trim()) {
+      setError("Say what was wrong, so the history explains the correction.");
+      return;
+    }
     setSaving(true);
     try {
-      await transactionsApi.create(organisation.id, entity.id, {
+      const fields = {
         type,
         transactionDate: date,
         description: description.trim(),
@@ -135,11 +148,19 @@ export function TransactionModal({
         categoryAccountId: type === "TRANSFER" ? undefined : categoryId,
         toFinancialAccountId: type === "TRANSFER" ? toAccountId : undefined,
         projectId: type === "TRANSFER" || !projectId ? undefined : projectId,
-        post: postNow,
-      });
-      toast.success(postNow ? "Transaction posted" : "Draft saved", description.trim());
+      };
+      const saved =
+        mode === "correct"
+          ? await transactionsApi.correct(organisation.id, entity.id, transaction!.id, { ...fields, reason: reason.trim() })
+          : mode === "edit"
+            ? await transactionsApi.update(organisation.id, entity.id, transaction!.id, { ...fields, post: postNow })
+            : await transactionsApi.create(organisation.id, entity.id, { ...fields, post: postNow });
+      toast.success(
+        mode === "correct" ? "Transaction corrected" : postNow ? "Transaction posted" : mode === "edit" ? "Draft updated" : "Draft saved",
+        description.trim(),
+      );
       reset();
-      onSaved?.();
+      onSaved?.(saved);
       onClose();
     } catch (caught) {
       setError(errorMessage(caught, "Could not save the transaction."));
@@ -155,8 +176,12 @@ export function TransactionModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Record a transaction"
-      description="Money in, money out, or a transfer between your accounts."
+      title={mode === "correct" ? "Correct this transaction" : mode === "edit" ? "Edit draft" : "Record a transaction"}
+      description={
+        mode === "correct"
+          ? "Posted entries are never changed. Saving voids the original (reversing its journal) and posts this corrected copy."
+          : "Money in, money out, or a transfer between your accounts."
+      }
       size="lg"
       footer={
         <>
@@ -164,7 +189,13 @@ export function TransactionModal({
             Cancel
           </Button>
           <Button form="transaction-form" type="submit" variant="primary" loading={saving}>
-            {postNow && postPermission ? "Post entry" : "Save draft"}
+            {mode === "correct"
+              ? "Void and post correction"
+              : postNow && postPermission
+                ? "Post entry"
+                : mode === "edit"
+                  ? "Save changes"
+                  : "Save draft"}
           </Button>
         </>
       }
@@ -301,6 +332,18 @@ export function TransactionModal({
           </Field>
         </div>
 
+        {mode === "correct" ? (
+          <Field label="What was wrong?" htmlFor="correct-reason" required hint="Kept with the voided original">
+            <input
+              id="correct-reason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="e.g. Typed 2,480 instead of 2,840"
+              className={sharedInputClass}
+            />
+          </Field>
+        ) : null}
+
         <div className="rounded-lg border border-line bg-surface-2/60 px-3.5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[12px] text-muted">
@@ -309,7 +352,9 @@ export function TransactionModal({
                 ? `${selected?.name ?? "From"} → ${financial.find((a) => a.id === toAccountId)?.name ?? "To"}`
                 : `Posted to ${selected?.name ?? "account"} and ${categories.find((a) => a.id === categoryId)?.name ?? "category"}`}
             </div>
-            {postPermission ? (
+            {mode === "correct" ? (
+              <Badge tone="warning">Posts on save</Badge>
+            ) : postPermission ? (
               <Checkbox
                 checked={postNow}
                 onChange={(event) => setPostNow(event.target.checked)}

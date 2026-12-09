@@ -15,10 +15,31 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService, type Tx } from '../prisma/prisma.service.js';
 import type { TenantRequestContext } from '../tenancy/tenant.decorators.js';
 import type {
+  CorrectTransactionInput,
   CreateTransactionInput,
+  ImportRow,
+  ImportTransactionsInput,
   ListTransactionsQuery,
   VoidTransactionInput,
 } from './banking.schemas.js';
+
+/** What a dry run or a refused import says about one row of the file. */
+export interface ImportRowReport {
+  line: number;
+  /** Stop the import until fixed. */
+  errors: string[];
+  /** Allowed, but worth a look. */
+  warnings: string[];
+  /** A transaction already recorded on this account looks the same (date, amount, direction). */
+  duplicateOf: { id: string; description: string; status: string } | null;
+  /** The row's month is closed: it can be imported as a draft but not posted. */
+  closedPeriod: boolean;
+  /** An earlier row of the file is the other side of the same transfer: import only one of them. */
+  transferPairOf: number | null;
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthName = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 
 const account = { select: { id: true, name: true, kind: true } } as const;
 
@@ -152,28 +173,63 @@ export class TransactionsService {
     }
     return this.run(tenant, async (tx) => {
       await requireEntity(tx, legalEntityId);
-      await this.validateAccounts(tx, legalEntityId, input);
-      const created = await tx.transaction.create({
-        data: {
-          organisationId: tenant.organisationId,
-          legalEntityId,
-          type: input.type,
-          transactionDate: parseIsoDate(input.transactionDate),
-          description: input.description,
-          reference: input.reference,
-          counterparty: input.counterparty,
-          amount: new Decimal(input.amount),
-          financialAccountId: input.financialAccountId,
-          categoryAccountId: input.categoryAccountId,
-          toFinancialAccountId: input.toFinancialAccountId,
-          projectId: input.projectId,
-          createdByUserId: tenant.userId,
-        },
-        select: { id: true },
-      });
-      if (input.post) await this.postWithin(tx, tenant, legalEntityId, created.id);
-      return present(await this.load(tx, legalEntityId, created.id));
+      const id = await this.createWithin(tx, tenant, legalEntityId, input);
+      if (input.post) await this.postWithin(tx, tenant, legalEntityId, id);
+      return present(await this.load(tx, legalEntityId, id));
     });
+  }
+
+  /** Changes a draft; posted transactions are corrected instead, so the books keep their history. */
+  update(tenant: TenantRequestContext, legalEntityId: string, id: string, input: CreateTransactionInput) {
+    assertEntityAccess(tenant, legalEntityId);
+    if (input.post && !tenant.permissions.has('transactions.post')) {
+      throw new ForbiddenException('You may edit drafts but not post them; save it as a draft');
+    }
+    return this.run(tenant, async (tx) => {
+      const t = await this.load(tx, legalEntityId, id);
+      if (t.status !== 'DRAFT') {
+        throw new ConflictException('Posted transactions cannot be edited; correct them instead, which voids and re-posts');
+      }
+      await this.validateAccounts(tx, legalEntityId, input);
+      await tx.transaction.update({ where: { id }, data: transactionData(input) });
+      if (input.post) await this.postWithin(tx, tenant, legalEntityId, id);
+      return present(await this.load(tx, legalEntityId, id));
+    });
+  }
+
+  /**
+   * Corrects a posted transaction: voids it (reversing its journal) and posts the corrected copy,
+   * both or neither. Returns the new transaction.
+   */
+  correct(tenant: TenantRequestContext, legalEntityId: string, id: string, input: CorrectTransactionInput) {
+    assertEntityAccess(tenant, legalEntityId);
+    return this.run(tenant, async (tx) => {
+      const t = await this.load(tx, legalEntityId, id);
+      if (t.status !== 'POSTED') {
+        throw new ConflictException(
+          t.status === 'DRAFT' ? 'Drafts are edited directly, not corrected' : 'This transaction is voided; record a new one instead',
+        );
+      }
+      await this.voidWithin(tx, tenant, legalEntityId, t, { reason: `Corrected: ${input.reason}`.slice(0, 500), date: input.voidDate });
+      const { reason: _reason, voidDate: _voidDate, ...fields } = input;
+      const created = await this.createWithin(tx, tenant, legalEntityId, { ...fields, post: true });
+      await this.postWithin(tx, tenant, legalEntityId, created);
+      return present(await this.load(tx, legalEntityId, created));
+    });
+  }
+
+  private async createWithin(tx: Tx, tenant: TenantRequestContext, legalEntityId: string, input: CreateTransactionInput) {
+    await this.validateAccounts(tx, legalEntityId, input);
+    const created = await tx.transaction.create({
+      data: {
+        organisationId: tenant.organisationId,
+        legalEntityId,
+        ...transactionData(input),
+        createdByUserId: tenant.userId,
+      },
+      select: { id: true },
+    });
+    return created.id;
   }
 
   post(tenant: TenantRequestContext, legalEntityId: string, id: string) {
@@ -201,26 +257,25 @@ export class TransactionsService {
       if (t.status === 'VOIDED') {
         throw new ConflictException('This transaction is already voided');
       }
-      await this.journals.reverseWithin(
-        tx,
-        tenant,
-        legalEntityId,
-        t.journalEntry!.id,
-        {
-          entryDate: input.date,
-          description: `Void: ${t.description}`.slice(0, 500),
-        },
-      );
-      await tx.transaction.update({
-        where: { id },
-        data: {
-          status: 'VOIDED',
-          voidedAt: new Date(),
-          voidedByUserId: tenant.userId,
-          voidReason: input.reason,
-        },
-      });
+      await this.voidWithin(tx, tenant, legalEntityId, t, input);
       return present(await this.load(tx, legalEntityId, id));
+    });
+  }
+
+  private async voidWithin(
+    tx: Tx,
+    tenant: TenantRequestContext,
+    legalEntityId: string,
+    t: { id: string; description: string; journalEntry: { id: string } | null },
+    input: VoidTransactionInput,
+  ) {
+    await this.journals.reverseWithin(tx, tenant, legalEntityId, t.journalEntry!.id, {
+      entryDate: input.date,
+      description: `Void: ${t.description}`.slice(0, 500),
+    });
+    await tx.transaction.update({
+      where: { id: t.id },
+      data: { status: 'VOIDED', voidedAt: new Date(), voidedByUserId: tenant.userId, voidReason: input.reason },
     });
   }
 
@@ -235,6 +290,218 @@ export class TransactionsService {
       }
       await tx.transaction.delete({ where: { id } });
     });
+  }
+
+  /**
+   * Imports rows of a bank, MoMo or cash statement into `financialAccountId` as drafts.
+   * A dry run checks every row and saves nothing; a real run refuses the whole file while
+   * any row has an error, so an import never lands half done.
+   */
+  importRows(tenant: TenantRequestContext, legalEntityId: string, input: ImportTransactionsInput) {
+    assertEntityAccess(tenant, legalEntityId);
+    return this.run(tenant, async (tx) => {
+      await requireEntity(tx, legalEntityId);
+      const rows = input.rows.map((row) => ({ ...row, financialAccountId: row.financialAccountId ?? input.financialAccountId }));
+      const reports = await this.checkImport(tx, legalEntityId, rows);
+      const summary = {
+        rows: input.rows.length,
+        withErrors: reports.filter((r) => r.errors.length > 0).length,
+        duplicates: reports.filter((r) => r.duplicateOf).length,
+        inClosedPeriods: reports.filter((r) => r.closedPeriod).length,
+        moneyIn: sum(rows.filter((r) => r.direction === 'IN')),
+        moneyOut: sum(rows.filter((r) => r.direction === 'OUT')),
+      };
+      if (input.dryRun) return { dryRun: true, summary, rows: reports, created: 0, ids: [] as string[] };
+
+      if (summary.withErrors > 0) {
+        throw new BadRequestException({
+          message: `Fix the ${summary.withErrors} row${summary.withErrors === 1 ? '' : 's'} with problems before importing`,
+          rows: reports.filter((r) => r.errors.length > 0),
+        });
+      }
+      const created = await tx.transaction.createManyAndReturn({
+        data: rows.map((row) => ({
+          organisationId: tenant.organisationId,
+          legalEntityId,
+          ...importedShape(row.financialAccountId!, row),
+          transactionDate: parseIsoDate(row.transactionDate),
+          description: row.description,
+          reference: row.reference || null,
+          counterparty: row.counterparty || null,
+          amount: new Decimal(row.amount),
+          createdByUserId: tenant.userId,
+        })),
+        select: { id: true },
+      });
+      return { dryRun: false, summary, rows: reports, created: created.length, ids: created.map((c) => c.id) };
+    });
+  }
+
+  /**
+   * Posts many drafts at once, oldest first. Drafts dated in a closed month are skipped and
+   * reported rather than failing the rest; any other problem stops the whole batch.
+   */
+  postMany(tenant: TenantRequestContext, legalEntityId: string, ids: string[]) {
+    assertEntityAccess(tenant, legalEntityId);
+    return this.run(tenant, async (tx) => {
+      await requireEntity(tx, legalEntityId);
+      const drafts = await tx.transaction.findMany({
+        where: { id: { in: [...new Set(ids)] }, legalEntityId, status: 'DRAFT' },
+        orderBy: [{ transactionDate: 'asc' }, { createdAt: 'asc' }],
+        select: { id: true, transactionDate: true },
+      });
+      const closed = await this.closedMonths(tx, legalEntityId, drafts.map((d) => formatIsoDate(d.transactionDate)));
+      const skipped: { id: string; reason: string }[] = [];
+      let posted = 0;
+      for (const draft of drafts) {
+        const day = formatIsoDate(draft.transactionDate);
+        if (closed.has(day.slice(0, 7))) {
+          skipped.push({ id: draft.id, reason: `${monthName(day)} is closed` });
+          continue;
+        }
+        await this.postWithin(tx, tenant, legalEntityId, draft.id);
+        posted += 1;
+      }
+      return { posted, skipped, notDrafts: ids.length - drafts.length };
+    });
+  }
+
+  private async checkImport(
+    tx: Tx,
+    legalEntityId: string,
+    rows: ImportRow[],
+  ): Promise<ImportRowReport[]> {
+    const unique = (values: (string | undefined)[]) => [...new Set(values.filter((v): v is string => Boolean(v)))];
+    const [categories, others, projects, closed, existing] = await Promise.all([
+      tx.ledgerAccount.findMany({
+        where: { id: { in: unique(rows.map((r) => r.categoryAccountId)) }, legalEntityId },
+        select: { id: true, isPostable: true, status: true, financialAccount: { select: { id: true } } },
+      }),
+      tx.financialAccount.findMany({
+        where: { id: { in: unique(rows.flatMap((r) => [r.otherFinancialAccountId, r.financialAccountId])) }, legalEntityId },
+        select: { id: true, status: true },
+      }),
+      tx.project.findMany({
+        where: { id: { in: unique(rows.map((r) => r.projectId)) }, legalEntityId },
+        select: { id: true, status: true, name: true },
+      }),
+      this.closedMonths(tx, legalEntityId, rows.map((r) => r.transactionDate)),
+      tx.transaction.findMany({
+        where: {
+          legalEntityId,
+          status: { not: 'VOIDED' },
+          OR: [
+            { financialAccountId: { in: unique(rows.map((r) => r.financialAccountId)) } },
+            { toFinancialAccountId: { in: unique(rows.map((r) => r.financialAccountId)) } },
+          ],
+          transactionDate: { in: unique(rows.map((r) => r.transactionDate)).map(parseIsoDate) },
+        },
+        select: {
+          id: true,
+          type: true,
+          status: true,
+          description: true,
+          transactionDate: true,
+          amount: true,
+          financialAccountId: true,
+          toFinancialAccountId: true,
+        },
+      }),
+    ]);
+    const categoryById = new Map(categories.map((c) => [c.id, c]));
+    const otherById = new Map(others.map((o) => [o.id, o]));
+    const projectById = new Map(projects.map((p) => [p.id, p]));
+    // Existing transactions keyed by account, date, amount and direction as seen from that account.
+    const seen = new Map<string, (typeof existing)[number]>();
+    const key = (account: string, date: string, amount: string, direction: string) => `${account}|${date}|${amount}|${direction}`;
+    for (const t of existing) {
+      const date = formatIsoDate(t.transactionDate);
+      const amount = t.amount.toFixed(2);
+      if (t.type === 'TRANSFER') {
+        seen.set(key(t.financialAccountId, date, amount, 'OUT'), t);
+        if (t.toFinancialAccountId) seen.set(key(t.toFinancialAccountId, date, amount, 'IN'), t);
+      } else {
+        seen.set(key(t.financialAccountId, date, amount, t.type === 'INCOME' ? 'IN' : 'OUT'), t);
+      }
+    }
+    // Transfers already in the file, so the other account's half of one is not imported twice.
+    const transfersInFile = new Map<string, number>();
+
+    return rows.map((row) => {
+      const errors: string[] = [];
+      const warnings: string[] = [];
+      const accountId = row.financialAccountId;
+      const own = accountId ? otherById.get(accountId) : undefined;
+      if (!accountId) errors.push('Choose the account this row belongs to');
+      else if (!own) errors.push('The account is not in this company');
+      else if (own.status !== 'ACTIVE') errors.push('The account is archived and takes no new transactions');
+
+      if (row.categoryAccountId && row.otherFinancialAccountId) {
+        errors.push('Choose a category or a transfer account, not both');
+      } else if (row.otherFinancialAccountId) {
+        const other = otherById.get(row.otherFinancialAccountId);
+        if (!other) errors.push('The transfer account is not in this company');
+        else if (other.status !== 'ACTIVE') errors.push('The transfer account is archived');
+        else if (other.id === accountId) errors.push('A transfer needs two different accounts');
+        if (row.projectId) errors.push('Transfers belong to no project');
+      } else if (row.categoryAccountId) {
+        const category = categoryById.get(row.categoryAccountId);
+        if (!category) errors.push('The category is not in this company’s chart of accounts');
+        else if (!category.isPostable || category.status !== 'ACTIVE') errors.push('Choose an active category, not a header');
+        else if (category.financialAccount) errors.push('That category is a bank, MoMo or cash account: record a transfer instead');
+      } else {
+        errors.push('Choose a category, or the account for a transfer');
+      }
+      if (row.projectId) {
+        const project = projectById.get(row.projectId);
+        if (!project) errors.push('The project is not in this company');
+        else if (project.status !== 'ACTIVE') errors.push(`${project.name} is completed and takes no new postings`);
+      }
+
+      const amount = new Decimal(row.amount).toFixed(2);
+      const match = accountId ? seen.get(key(accountId, row.transactionDate, amount, row.direction)) : undefined;
+      if (match) warnings.push(`Looks already recorded: “${match.description}” (${match.status.toLowerCase()})`);
+      let transferPairOf: number | null = null;
+      if (accountId && row.otherFinancialAccountId) {
+        const [from, to] = row.direction === 'OUT' ? [accountId, row.otherFinancialAccountId] : [row.otherFinancialAccountId, accountId];
+        const transferKey = `${from}|${to}|${row.transactionDate}|${amount}`;
+        const earlier = transfersInFile.get(transferKey);
+        if (earlier !== undefined) {
+          transferPairOf = earlier;
+          warnings.push(`The same transfer as line ${earlier}, seen from the other account: import only one of them`);
+        } else {
+          transfersInFile.set(transferKey, row.line);
+        }
+      }
+      const closedPeriod = closed.has(row.transactionDate.slice(0, 7));
+      if (closedPeriod) {
+        warnings.push(`${monthName(row.transactionDate)} is closed: it imports as a draft but cannot be posted until the month is reopened`);
+      }
+      return {
+        line: row.line,
+        errors,
+        warnings,
+        duplicateOf: match ? { id: match.id, description: match.description, status: match.status } : null,
+        closedPeriod,
+        transferPairOf,
+      };
+    });
+  }
+
+  /** "YYYY-MM" of every closed month touching the given ISO dates. */
+  private async closedMonths(tx: Tx, legalEntityId: string, dates: string[]): Promise<Set<string>> {
+    if (dates.length === 0) return new Set();
+    const sorted = [...dates].sort();
+    const periods = await tx.accountingPeriod.findMany({
+      where: {
+        legalEntityId,
+        status: 'CLOSED',
+        startDate: { lte: parseIsoDate(sorted.at(-1)!) },
+        endDate: { gte: parseIsoDate(sorted[0]) },
+      },
+      select: { startDate: true },
+    });
+    return new Set(periods.map((p) => formatIsoDate(p.startDate).slice(0, 7)));
   }
 
   /** Builds, posts and links the journal, then marks the transaction posted. */
@@ -377,4 +644,39 @@ export class TransactionsService {
       throw ruleErrorToHttp(error);
     }
   }
+}
+
+/** The type and accounts of an imported row, seen from the account the file belongs to. */
+function importedShape(accountId: string, row: ImportRow) {
+  if (row.otherFinancialAccountId) {
+    return row.direction === 'OUT'
+      ? { type: 'TRANSFER' as const, financialAccountId: accountId, toFinancialAccountId: row.otherFinancialAccountId }
+      : { type: 'TRANSFER' as const, financialAccountId: row.otherFinancialAccountId, toFinancialAccountId: accountId };
+  }
+  return {
+    type: row.direction === 'IN' ? ('INCOME' as const) : ('EXPENSE' as const),
+    financialAccountId: accountId,
+    categoryAccountId: row.categoryAccountId,
+    projectId: row.projectId,
+  };
+}
+
+/** The stored fields of a created or edited transaction; fields left out are cleared. */
+function transactionData(input: CreateTransactionInput) {
+  return {
+    type: input.type,
+    transactionDate: parseIsoDate(input.transactionDate),
+    description: input.description,
+    reference: input.reference ?? null,
+    counterparty: input.counterparty ?? null,
+    amount: new Decimal(input.amount),
+    financialAccountId: input.financialAccountId,
+    categoryAccountId: input.categoryAccountId ?? null,
+    toFinancialAccountId: input.toFinancialAccountId ?? null,
+    projectId: input.projectId ?? null,
+  };
+}
+
+function sum(rows: ImportRow[]): string {
+  return rows.reduce((total, row) => total.plus(row.amount), new Decimal(0)).toFixed(2);
 }

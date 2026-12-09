@@ -7,6 +7,7 @@ import { Test } from '@nestjs/testing';
 import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { Decimal } from '../src/common/money.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
@@ -226,6 +227,47 @@ describe('Financial accounts and transactions (e2e)', () => {
       }).expect(201);
       await call(a, 'delete', `${txns(a)}/${draft.body.id}`).expect(204);
       await call(a, 'get', `${txns(a)}/${draft.body.id}`).expect(404);
+    });
+
+    it('edits a draft in place, but never a posted transaction', async () => {
+      const expense = { type: 'EXPENSE', financialAccountId: bank.id, categoryAccountId: chart['6200'] };
+      const draft = await record({ ...expense, amount: '5.00', post: false }).expect(201);
+      const before = await balanceOf(bank.id);
+      const edited = await call(a, 'patch', `${txns(a)}/${draft.body.id}`)
+        .send({ ...expense, transactionDate: d1, description: 'Fixed', amount: '7.50', counterparty: 'Shell' })
+        .expect(200);
+      expect(edited.body).toMatchObject({ status: 'DRAFT', amount: '7.50', description: 'Fixed', counterparty: 'Shell' });
+      // Sent whole: a field left out is cleared.
+      const cleared = await call(a, 'patch', `${txns(a)}/${draft.body.id}`)
+        .send({ ...expense, transactionDate: d1, description: 'Fixed', amount: '7.50', post: true })
+        .expect(200);
+      expect(cleared.body).toMatchObject({ status: 'POSTED', counterparty: null });
+      expect(await balanceOf(bank.id)).toBe(new Decimal(before).minus('7.50').toFixed(2));
+      await call(a, 'patch', `${txns(a)}/${draft.body.id}`)
+        .send({ ...expense, transactionDate: d1, description: 'Again', amount: '1.00' })
+        .expect(409);
+      await call(a, 'post', `${txns(a)}/${draft.body.id}/void`).send({ reason: 'test over' }).expect(200);
+    });
+
+    it('corrects a posted transaction by voiding it and posting the copy, together', async () => {
+      const expense = { type: 'EXPENSE', financialAccountId: bank.id, categoryAccountId: chart['6200'] };
+      const before = await balanceOf(bank.id);
+      const wrong = await record({ ...expense, amount: '50.00' }).expect(201);
+      const fixed = await call(a, 'post', `${txns(a)}/${wrong.body.id}/correct`)
+        .send({ ...expense, transactionDate: d1, description: 'Test', amount: '70.00', reason: 'Typed 50 instead of 70' })
+        .expect(201);
+      expect(fixed.body).toMatchObject({ status: 'POSTED', amount: '70.00' });
+      expect(fixed.body.id).not.toBe(wrong.body.id);
+      const old = await call(a, 'get', `${txns(a)}/${wrong.body.id}`).expect(200);
+      expect(old.body).toMatchObject({ status: 'VOIDED', voidReason: 'Corrected: Typed 50 instead of 70' });
+      expect(await balanceOf(bank.id)).toBe(new Decimal(before).minus('70.00').toFixed(2));
+      // A failing copy leaves the original posted.
+      await call(a, 'post', `${txns(a)}/${fixed.body.id}/correct`)
+        .send({ ...expense, categoryAccountId: bank.ledgerAccountId, transactionDate: d1, description: 'Test', amount: '1.00', reason: 'x' })
+        .expect(400);
+      expect((await call(a, 'get', `${txns(a)}/${fixed.body.id}`).expect(200)).body.status).toBe('POSTED');
+      await call(a, 'post', `${txns(a)}/${fixed.body.id}/void`).send({ reason: 'test over' }).expect(200);
+      expect(await balanceOf(bank.id)).toBe(before);
     });
 
     it('lists by account, including transfers in', async () => {

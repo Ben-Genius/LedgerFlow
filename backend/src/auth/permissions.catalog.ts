@@ -197,6 +197,7 @@ export const PERMISSION_REQUIRES: Partial<Record<PermissionKey, readonly Permiss
   'receivables.issue': ['receivables.manage'],
   'payables.manage': ['payables.view', 'accounting.view'],
   'payables.issue': ['payables.manage'],
+  'imports.manage': ['transactions.create'],
   'reconciliation.manage': ['accounts.view', 'transactions.view'],
   'documents.manage': ['documents.view'],
 };

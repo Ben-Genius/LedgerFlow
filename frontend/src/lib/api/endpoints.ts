@@ -32,6 +32,9 @@ import type {
   AcceptInvitationResponse,
   InvitationPreview,
   InviteInput,
+  ImportResult,
+  ImportRowInput,
+  PostManyResult,
   RoleInput,
   InviteResult,
   TeamInvitation,
@@ -165,6 +168,18 @@ export interface TransactionFilters {
 }
 
 export const transactionsApi = {
+  import: (org: string, entity: string, input: { financialAccountId?: string; dryRun: boolean; rows: ImportRowInput[] }) =>
+    api<ImportResult>(`/legal-entities/${entity}/transactions/import`, {
+      method: "POST",
+      json: input,
+      organisationId: org,
+    }),
+  postMany: (org: string, entity: string, ids: string[]) =>
+    api<PostManyResult>(`/legal-entities/${entity}/transactions/post-many`, {
+      method: "POST",
+      json: { ids },
+      organisationId: org,
+    }),
   list: (org: string, entity: string, filters: TransactionFilters = {}) =>
     api<Paged<Transaction>>(
       `/legal-entities/${entity}/transactions${query({ ...filters })}`,
@@ -192,6 +207,19 @@ export const transactionsApi = {
     input: { reason: string; date?: string },
   ) =>
     api<Transaction>(`/legal-entities/${entity}/transactions/${id}/void`, {
+      method: "POST",
+      json: input,
+      organisationId: org,
+    }),
+  update: (org: string, entity: string, id: string, input: CreateTransactionInput) =>
+    api<Transaction>(`/legal-entities/${entity}/transactions/${id}`, {
+      method: "PATCH",
+      json: input,
+      organisationId: org,
+    }),
+  /** Voids a posted transaction and posts the corrected copy, in one step. */
+  correct: (org: string, entity: string, id: string, input: Omit<CreateTransactionInput, "post"> & { reason: string }) =>
+    api<Transaction>(`/legal-entities/${entity}/transactions/${id}/correct`, {
       method: "POST",
       json: input,
       organisationId: org,

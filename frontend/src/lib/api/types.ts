@@ -141,6 +141,7 @@ export interface Transaction {
   financialAccount: AccountRef;
   toFinancialAccount: AccountRef | null;
   categoryAccount: CategoryRef | null;
+  project: { id: string; code: string; name: string } | null;
   journal: { id: string; number: string | null } | null;
   voidJournal: { id: string; number: string | null } | null;
   createdByUserId: string;
@@ -645,4 +646,52 @@ export interface InvitationPreview {
 
 export interface AcceptInvitationResponse extends AuthTokens {
   organisationId: string;
+}
+
+// ── Transaction import ───────────────────────────────────────────────────────
+
+export interface ImportRowInput {
+  line: number;
+  direction: "IN" | "OUT";
+  transactionDate: string;
+  description: string;
+  reference?: string | null;
+  counterparty?: string | null;
+  amount: string;
+  categoryAccountId?: string;
+  otherFinancialAccountId?: string;
+  projectId?: string;
+  /** The row's own account, when the file holds several. */
+  financialAccountId?: string;
+}
+
+export interface ImportRowReport {
+  line: number;
+  errors: string[];
+  warnings: string[];
+  duplicateOf: { id: string; description: string; status: string } | null;
+  closedPeriod: boolean;
+  /** An earlier line of the file is the other side of the same transfer. */
+  transferPairOf: number | null;
+}
+
+export interface ImportResult {
+  dryRun: boolean;
+  summary: {
+    rows: number;
+    withErrors: number;
+    duplicates: number;
+    inClosedPeriods: number;
+    moneyIn: string;
+    moneyOut: string;
+  };
+  rows: ImportRowReport[];
+  created: number;
+  ids: string[];
+}
+
+export interface PostManyResult {
+  posted: number;
+  skipped: { id: string; reason: string }[];
+  notDrafts: number;
 }

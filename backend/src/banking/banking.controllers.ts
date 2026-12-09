@@ -19,8 +19,15 @@ import {
 import {
   type CreateFinancialAccountInput,
   createFinancialAccountSchema,
+  type CorrectTransactionInput,
   type CreateTransactionInput,
+  correctTransactionSchema,
   createTransactionSchema,
+  updateTransactionSchema,
+  type ImportTransactionsInput,
+  importTransactionsSchema,
+  type PostManyTransactionsInput,
+  postManyTransactionsSchema,
   type ListFinancialAccountsQuery,
   listFinancialAccountsQuerySchema,
   type ListTransactionsQuery,
@@ -120,6 +127,29 @@ export class TransactionsController {
     return this.transactions.create(tenant, entityId, body);
   }
 
+  /** A bank, MoMo or cash statement as drafts; `dryRun` checks every row and saves nothing. */
+  @Post('import')
+  @RequirePermissions('imports.manage', 'transactions.create')
+  @HttpCode(HttpStatus.OK)
+  import(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('entityId', { schema: id }) entityId: string,
+    @Body({ schema: importTransactionsSchema }) body: ImportTransactionsInput,
+  ) {
+    return this.transactions.importRows(tenant, entityId, body);
+  }
+
+  @Post('post-many')
+  @RequirePermissions('transactions.post')
+  @HttpCode(HttpStatus.OK)
+  postMany(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('entityId', { schema: id }) entityId: string,
+    @Body({ schema: postManyTransactionsSchema }) body: PostManyTransactionsInput,
+  ) {
+    return this.transactions.postMany(tenant, entityId, body.ids);
+  }
+
   @Post(':transactionId/post')
   @RequirePermissions('transactions.post')
   @HttpCode(HttpStatus.OK)
@@ -141,6 +171,30 @@ export class TransactionsController {
     @Body({ schema: voidTransactionSchema }) body: VoidTransactionInput,
   ) {
     return this.transactions.void(tenant, entityId, transactionId, body);
+  }
+
+  /** Edits a draft, sent whole as when it was created. */
+  @Patch(':transactionId')
+  @RequirePermissions('transactions.create')
+  update(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('entityId', { schema: id }) entityId: string,
+    @Param('transactionId', { schema: id }) transactionId: string,
+    @Body({ schema: updateTransactionSchema }) body: CreateTransactionInput,
+  ) {
+    return this.transactions.update(tenant, entityId, transactionId, body);
+  }
+
+  /** Voids a posted transaction and posts the corrected copy, in one step. */
+  @Post(':transactionId/correct')
+  @RequirePermissions('transactions.post', 'transactions.create')
+  correct(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('entityId', { schema: id }) entityId: string,
+    @Param('transactionId', { schema: id }) transactionId: string,
+    @Body({ schema: correctTransactionSchema }) body: CorrectTransactionInput,
+  ) {
+    return this.transactions.correct(tenant, entityId, transactionId, body);
   }
 
   @Delete(':transactionId')

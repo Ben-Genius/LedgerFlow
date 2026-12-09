@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -8,7 +9,9 @@ import {
   CalendarRange,
   CheckCircle2,
   FileClock,
+  FileUp,
   MoreHorizontal,
+  Pencil,
   Plus,
   RotateCcw,
   Trash2,
@@ -41,6 +44,7 @@ const PAGE_SIZE = 25;
 export default function TransactionsPage() {
   const { organisation, entity, currency, can, ready } = useOrg();
   const toast = useToast();
+  const router = useRouter();
   const entityId = entity?.id ?? null;
   const [newOpen, closeNew, setNewOpen] = useOpenFromQuery();
   const [page, setPage] = useState(1);
@@ -55,6 +59,8 @@ export default function TransactionsPage() {
   const [voidReason, setVoidReason] = useState("");
   const [voidDate, setVoidDate] = useState(todayIso());
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
+  /** A draft to edit, or a posted transaction to correct. */
+  const [editTarget, setEditTarget] = useState<Transaction | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -179,10 +185,18 @@ export default function TransactionsPage() {
         description="Every movement of money through your bank, cash and mobile money accounts."
         actions={
           canCreate ? (
-            <Button variant="primary" onClick={() => setNewOpen(true)}>
-              <Plus className="size-3.5" />
-              New entry
-            </Button>
+            <>
+              {can("imports.manage") ? (
+                <Button variant="secondary" onClick={() => router.push("/transactions/import")}>
+                  <FileUp className="size-3.5" />
+                  Import
+                </Button>
+              ) : null}
+              <Button variant="primary" onClick={() => setNewOpen(true)}>
+                <Plus className="size-3.5" />
+                New entry
+              </Button>
+            </>
           ) : null
         }
       />
@@ -346,6 +360,12 @@ export default function TransactionsPage() {
                           }
                         >
                           <MenuItem onClick={() => setSelected(tx)}>View details</MenuItem>
+                          {canCreate && tx.status === "DRAFT" ? (
+                            <MenuItem icon={<Pencil className="size-3.5" />} onClick={() => setEditTarget(tx)}>Edit draft</MenuItem>
+                          ) : null}
+                          {canCreate && canPost && tx.status === "POSTED" ? (
+                            <MenuItem icon={<Pencil className="size-3.5" />} onClick={() => setEditTarget(tx)}>Correct…</MenuItem>
+                          ) : null}
                           {canPost && tx.status === "DRAFT" ? (
                             <MenuItem icon={<CheckCircle2 className="size-3.5" />} onClick={() => void postTx(tx)}>Post transaction</MenuItem>
                           ) : null}
@@ -386,6 +406,19 @@ export default function TransactionsPage() {
       ) : null}
 
       <TransactionModal open={newOpen} onClose={closeNew} onSaved={() => list.mutate()} />
+      {/* Mounted per transaction, so the form starts from its values. */}
+      {editTarget ? (
+        <TransactionModal
+          key={editTarget.id}
+          open
+          transaction={editTarget}
+          onClose={() => setEditTarget(null)}
+          onSaved={(saved) => {
+            void list.mutate();
+            setSelected((current) => (current ? saved : current));
+          }}
+        />
+      ) : null}
 
       {/* Detail */}
       <Modal
@@ -401,6 +434,11 @@ export default function TransactionsPage() {
               {canPost && selected.status === "DRAFT" ? (
                 <Button variant="primary" loading={busy} onClick={() => postTx(selected)}>
                   <CheckCircle2 className="size-3.5" /> Post
+                </Button>
+              ) : null}
+              {canCreate && (selected.status === "DRAFT" || (canPost && selected.status === "POSTED")) ? (
+                <Button variant="secondary" onClick={() => setEditTarget(selected)}>
+                  <Pencil className="size-3.5" /> {selected.status === "DRAFT" ? "Edit" : "Correct"}
                 </Button>
               ) : null}
               {canPost && selected.status === "POSTED" ? (
