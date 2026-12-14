@@ -465,19 +465,18 @@ describe('Tenant isolation (RLS, as ledgerflow_app)', () => {
       });
     });
 
-    it("cannot reach another organisation's accounts, and can never delete accounts", async () => {
+    it("cannot change or delete another organisation's accounts", async () => {
       await as(ids.userA, ids.orgA, async (q) => {
         const upd = await q(
           "UPDATE chart_of_accounts SET name = 'Hacked' WHERE id = $1",
           [ids.accountB1],
         );
         expect(upd.rowCount).toBe(0);
+        const del = await q('DELETE FROM chart_of_accounts WHERE id = $1', [
+          ids.accountB1,
+        ]);
+        expect(del.rowCount).toBe(0);
       });
-      await expect(
-        as(ids.userA, ids.orgA, (q) =>
-          q('DELETE FROM chart_of_accounts WHERE id = $1', [ids.accountA1]),
-        ),
-      ).rejects.toThrow(/permission denied/);
     });
   });
 });

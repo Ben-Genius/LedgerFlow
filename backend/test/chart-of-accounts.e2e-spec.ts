@@ -76,6 +76,7 @@ describe('Chart of accounts (e2e)', () => {
       get: (url: string) => auth(http.get(url)),
       post: (url: string) => auth(http.post(url)),
       patch: (url: string) => auth(http.patch(url)),
+      delete: (url: string) => auth(http.delete(url)),
     };
   };
   const accountsUrl = (entityId: string) =>
@@ -244,6 +245,27 @@ describe('Chart of accounts (e2e)', () => {
       expect(
         all.body.find((x: LedgerAccount) => x.id === bankAccountId)?.status,
       ).toBe('ARCHIVED');
+    });
+
+    it('deletes an unused account, but not a system account or a header with sub-accounts', async () => {
+      const created = await as(a)
+        .post(accountsUrl(a.entityId))
+        .send({ code: '1129', name: 'Opened by mistake', parentId: byCode('1120').id })
+        .expect(201);
+      await as(a).delete(`${accountsUrl(a.entityId)}/${created.body.id}`).expect(204);
+      const all = await as(a)
+        .get(`${accountsUrl(a.entityId)}?includeArchived=true`)
+        .expect(200);
+      expect(all.body.some((x: LedgerAccount) => x.id === created.body.id)).toBe(false);
+
+      const system = await as(a)
+        .delete(`${accountsUrl(a.entityId)}/${byCode('1200').id}`)
+        .expect(400);
+      expect(system.body.message).toMatch(/used by LedgerFlow/);
+      const header = await as(a)
+        .delete(`${accountsUrl(a.entityId)}/${byCode('6000').id}`)
+        .expect(400);
+      expect(header.body.message).toMatch(/sub-accounts/);
     });
   });
 
