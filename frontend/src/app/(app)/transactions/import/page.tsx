@@ -128,16 +128,19 @@ export default function ImportTransactionsPage() {
     return (ledger.data ?? []).filter((a) => a.status === "ACTIVE" && a.isPostable && !moneyLedgers.has(a.id));
   }, [ledger.data, accounts.data]);
   const categoryOptions = useMemo<SearchSelectOption[]>(() => {
-    const byType = ["EXPENSE", "REVENUE", "LIABILITY", "EQUITY", "ASSET"] as const;
+    const TYPE_ORDER = ["ASSET", "EXPENSE", "REVENUE", "LIABILITY", "EQUITY"] as const;
+    const byType = (type: (typeof TYPE_ORDER)[number]) =>
+      categories
+        .filter((c) => c.type === type)
+        .map((c) => ({ value: c.id, label: `${c.code} · ${c.name}`, group: TYPE_META[type].label }));
+    // Assets and the bank, cash and mobile money accounts come first: they are the ones
+    // people look for when money moves between their own accounts.
     return [
-      ...byType.flatMap((type) =>
-        categories
-          .filter((c) => c.type === type)
-          .map((c) => ({ value: c.id, label: `${c.code} · ${c.name}`, group: TYPE_META[type].label })),
-      ),
+      ...byType("ASSET"),
       ...financial
         .filter((a) => hasAccountColumn || a.id !== accountId)
-        .map((a) => ({ value: `fa:${a.id}`, label: a.name, hint: "Transfer", group: "Transfer with another account" })),
+        .map((a) => ({ value: `fa:${a.id}`, label: a.name, hint: "Transfer", group: "Bank, cash & mobile money (transfer)" })),
+      ...TYPE_ORDER.filter((t) => t !== "ASSET").flatMap(byType),
     ];
   }, [categories, financial, accountId, hasAccountColumn]);
   const activeProjects = useMemo(() => (projects.data ?? []).filter((p) => p.status === "ACTIVE"), [projects.data]);
