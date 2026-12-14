@@ -11,6 +11,7 @@ import type {
   CreateJournalInput,
   CreateLegalEntityInput,
   CreateTransactionInput,
+  DeleteManyResult,
   FinancialAccount,
   GeneralLedger,
   InvoiceDetail,
@@ -227,6 +228,13 @@ export const transactionsApi = {
   remove: (org: string, entity: string, id: string) =>
     api<void>(`/legal-entities/${entity}/transactions/${id}`, {
       method: "DELETE",
+      organisationId: org,
+    }),
+  /** Deletes many drafts at once; anything that is not a draft is left alone. */
+  removeMany: (org: string, entity: string, ids: string[]) =>
+    api<DeleteManyResult>(`/legal-entities/${entity}/transactions/delete-many`, {
+      method: "POST",
+      json: { ids },
       organisationId: org,
     }),
 };

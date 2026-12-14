@@ -150,6 +150,17 @@ export class TransactionsController {
     return this.transactions.postMany(tenant, entityId, body.ids);
   }
 
+  @Post('delete-many')
+  @RequirePermissions('transactions.create')
+  @HttpCode(HttpStatus.OK)
+  deleteMany(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('entityId', { schema: id }) entityId: string,
+    @Body({ schema: postManyTransactionsSchema }) body: PostManyTransactionsInput,
+  ) {
+    return this.transactions.deleteMany(tenant, entityId, body.ids);
+  }
+
   @Post(':transactionId/post')
   @RequirePermissions('transactions.post')
   @HttpCode(HttpStatus.OK)

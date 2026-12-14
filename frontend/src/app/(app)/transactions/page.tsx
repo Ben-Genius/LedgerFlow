@@ -62,6 +62,9 @@ export default function TransactionsPage() {
   /** A draft to edit, or a posted transaction to correct. */
   const [editTarget, setEditTarget] = useState<Transaction | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Ids ticked in the table; only drafts can be ticked, since only drafts can be deleted. */
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const accounts = useApi<FinancialAccount[]>(
@@ -103,6 +106,11 @@ export default function TransactionsPage() {
       expense: items.filter((tx) => tx.type === "EXPENSE").reduce((s, tx) => s + parseMoney(tx.amount), 0),
     };
   }, [list.data]);
+
+  // Only ticks on rows still shown count, so paging or filtering never deletes hidden rows.
+  const selectable = rows.filter((tx) => tx.status === "DRAFT");
+  const pickedRows = selectable.filter((tx) => picked.has(tx.id));
+  const allPicked = selectable.length > 0 && pickedRows.length === selectable.length;
 
   if (!ready) return <NoCompany />;
 
@@ -169,6 +177,38 @@ export default function TransactionsPage() {
       setDeleteTarget(null);
       setSelected(null);
       await list.mutate();
+    } catch (caught) {
+      toast.error("Could not delete", errorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function togglePick(id: string) {
+    setPicked((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAll() {
+    setPicked(allPicked ? new Set() : new Set(selectable.map((tx) => tx.id)));
+  }
+
+  async function deleteMany() {
+    if (!organisation || !entity || pickedRows.length === 0) return;
+    setBusy(true);
+    try {
+      const result = await transactionsApi.removeMany(organisation.id, entity.id, pickedRows.map((tx) => tx.id));
+      toast.success(
+        `${result.deleted} draft${result.deleted === 1 ? "" : "s"} deleted`,
+        result.notDrafts ? `${result.notDrafts} skipped — no longer drafts` : undefined,
+      );
+      setPicked(new Set());
+      setBulkDeleteOpen(false);
+      await Promise.all([list.mutate(), drafts.mutate()]);
     } catch (caught) {
       toast.error("Could not delete", errorMessage(caught));
     } finally {
@@ -291,6 +331,19 @@ export default function TransactionsPage() {
           ) : null}
         </Toolbar>
 
+        {canCreate && pickedRows.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-3 border-y border-line bg-surface-2 px-5 py-2.5 text-[13px]">
+            <span className="font-medium">
+              {pickedRows.length} draft{pickedRows.length === 1 ? "" : "s"} selected
+            </span>
+            <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>Clear</Button>
+            <Button size="sm" variant="danger" className="ml-auto" onClick={() => setBulkDeleteOpen(true)}>
+              <Trash2 className="size-3.5" />
+              Delete selected
+            </Button>
+          </div>
+        ) : null}
+
         {list.error ? (
           <div className="px-5 pb-5">
             <ErrorBlock message={errorMessage(list.error)} onRetry={() => list.mutate()} />
@@ -300,6 +353,22 @@ export default function TransactionsPage() {
           <Table>
             <THead>
               <tr>
+                {canCreate ? (
+                  <Th className="w-10 pr-0">
+                    <input
+                      type="checkbox"
+                      aria-label="Select every draft shown"
+                      title={selectable.length ? "Select every draft shown" : "No drafts to select"}
+                      className="size-4 accent-[var(--primary)]"
+                      checked={allPicked}
+                      ref={(el) => {
+                        if (el) el.indeterminate = pickedRows.length > 0 && !allPicked;
+                      }}
+                      disabled={selectable.length === 0}
+                      onChange={toggleAll}
+                    />
+                  </Th>
+                ) : null}
                 <Th className="hidden sm:table-cell">Date</Th>
                 <Th>Description</Th>
                 <Th className="hidden md:table-cell">Account</Th>
@@ -313,13 +382,30 @@ export default function TransactionsPage() {
               {list.isLoading && !list.data
                 ? Array.from({ length: 6 }).map((_, index) => (
                     <Tr key={index}>
-                      <Td colSpan={7}>
+                      <Td colSpan={canCreate ? 8 : 7}>
                         <Skeleton className="h-5 w-full" />
                       </Td>
                     </Tr>
                   ))
                 : rows.map((tx) => (
-                    <Tr key={tx.id} className="cursor-pointer" onClick={() => setSelected(tx)}>
+                    <Tr
+                      key={tx.id}
+                      className={cn("cursor-pointer", picked.has(tx.id) && tx.status === "DRAFT" && "bg-primary/5")}
+                      onClick={() => setSelected(tx)}
+                    >
+                      {canCreate ? (
+                        <Td className="w-10 pr-0" onClick={(event) => event.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${tx.description}`}
+                            title={tx.status === "DRAFT" ? undefined : "Only drafts can be deleted"}
+                            className="size-4 accent-[var(--primary)] disabled:opacity-40"
+                            checked={tx.status === "DRAFT" && picked.has(tx.id)}
+                            disabled={tx.status !== "DRAFT"}
+                            onChange={() => togglePick(tx.id)}
+                          />
+                        </Td>
+                      ) : null}
                       <Td className="hidden whitespace-nowrap text-[13px] text-muted sm:table-cell">{formatDate(tx.transactionDate)}</Td>
                       <Td>
                         <div className="flex items-center gap-3">
@@ -382,7 +468,7 @@ export default function TransactionsPage() {
                     </Tr>
                   ))}
               {!list.isLoading && rows.length === 0 ? (
-                <TableEmpty colSpan={7}>
+                <TableEmpty colSpan={canCreate ? 8 : 7}>
                   {filtered ? "No transactions match these filters." : "No transactions yet — record your first entry."}
                 </TableEmpty>
               ) : null}
@@ -525,6 +611,29 @@ export default function TransactionsPage() {
             />
           </Field>
         </div>
+      </Modal>
+
+      {/* Bulk delete */}
+      <Modal
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        title={`Delete ${pickedRows.length} draft${pickedRows.length === 1 ? "" : "s"}?`}
+        description="This permanently removes the selected drafts. Posted entries cannot be deleted."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setBulkDeleteOpen(false)} disabled={busy}>Cancel</Button>
+            <Button variant="danger" loading={busy} onClick={deleteMany}>Delete drafts</Button>
+          </>
+        }
+      >
+        <ul className="max-h-60 space-y-1 overflow-y-auto text-[13px] text-muted">
+          {pickedRows.map((tx) => (
+            <li key={tx.id} className="flex justify-between gap-3">
+              <span className="truncate">{tx.description}</span>
+              <Money value={tx.amount} currency={currency} />
+            </li>
+          ))}
+        </ul>
       </Modal>
 
       {/* Delete */}

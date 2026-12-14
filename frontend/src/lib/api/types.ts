@@ -690,6 +690,11 @@ export interface ImportResult {
   ids: string[];
 }
 
+export interface DeleteManyResult {
+  deleted: number;
+  notDrafts: number;
+}
+
 export interface PostManyResult {
   posted: number;
   skipped: { id: string; reason: string }[];

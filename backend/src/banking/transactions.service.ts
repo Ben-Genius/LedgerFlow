@@ -292,6 +292,19 @@ export class TransactionsService {
     });
   }
 
+  /** Deletes many drafts at once; ids that are not drafts of this company are left alone and counted. */
+  deleteMany(tenant: TenantRequestContext, legalEntityId: string, ids: string[]) {
+    assertEntityAccess(tenant, legalEntityId);
+    return this.run(tenant, async (tx) => {
+      await requireEntity(tx, legalEntityId);
+      const unique = [...new Set(ids)];
+      const { count } = await tx.transaction.deleteMany({
+        where: { id: { in: unique }, legalEntityId, status: 'DRAFT' },
+      });
+      return { deleted: count, notDrafts: unique.length - count };
+    });
+  }
+
   /**
    * Imports rows of a bank, MoMo or cash statement into `financialAccountId` as drafts.
    * A dry run checks every row and saves nothing; a real run refuses the whole file while
