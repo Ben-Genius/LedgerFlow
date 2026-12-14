@@ -15,6 +15,7 @@ export const PERMISSIONS = {
   // Financial accounts and transactions
   'accounts.view': 'View bank, cash and mobile money accounts',
   'accounts.manage': 'Create and edit financial accounts',
+  'accounts.opening_balance': 'Set, change and lock opening balances',
   'transactions.view': 'View transactions',
   'transactions.create': 'Record and submit transactions',
   'transactions.approve': 'Approve or reject transactions',
@@ -146,7 +147,7 @@ export const PERMISSION_GROUPS: readonly { label: string; keys: readonly Permiss
   },
   {
     label: 'Money',
-    keys: ['accounts.view', 'accounts.manage', 'transactions.view', 'transactions.create', 'transactions.approve', 'transactions.post'],
+    keys: ['accounts.view', 'accounts.manage', 'accounts.opening_balance', 'transactions.view', 'transactions.create', 'transactions.approve', 'transactions.post'],
   },
   {
     label: 'Accounting',
@@ -185,6 +186,7 @@ export const PERMISSION_REQUIRES: Partial<Record<PermissionKey, readonly Permiss
   'users.manage': ['users.view'],
   'roles.manage': ['users.view'],
   'accounts.manage': ['accounts.view'],
+  'accounts.opening_balance': ['accounts.manage', 'accounting.view'],
   'transactions.create': ['transactions.view', 'accounts.view', 'accounting.view'],
   'transactions.approve': ['transactions.view'],
   'transactions.post': ['transactions.view', 'accounting.view'],

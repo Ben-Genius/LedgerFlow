@@ -238,6 +238,50 @@ export class ChartOfAccountsService {
     );
   }
 
+  /**
+   * Deletes an account only if nothing has ever referred to it: no journal lines (draft or
+   * posted), transactions, invoice lines, bank/cash account or sub-accounts. A used account
+   * keeps the audit trail intact and is archived instead.
+   */
+  async remove(tenant: TenantRequestContext, legalEntityId: string, accountId: string) {
+    assertEntityAccess(tenant, legalEntityId);
+    return this.mapErrors(() =>
+      this.prisma.withContext(tenant, async (tx) => {
+        const account = await tx.ledgerAccount.findFirst({
+          where: { id: accountId, legalEntityId },
+          select: {
+            isSystem: true,
+            financialAccount: { select: { id: true } },
+            _count: {
+              select: {
+                children: true,
+                journalLines: true,
+                invoiceLines: true,
+                transactionCategories: true,
+              },
+            },
+          },
+        });
+        if (!account) throw new NotFoundException('Account not found');
+        if (account.isSystem) {
+          throw new BadRequestException(
+            'This account is used by LedgerFlow and cannot be deleted',
+          );
+        }
+        if (account._count.children > 0) {
+          throw new BadRequestException('Delete or move its sub-accounts first');
+        }
+        const { journalLines, invoiceLines, transactionCategories } = account._count;
+        if (account.financialAccount || journalLines + invoiceLines + transactionCategories > 0) {
+          throw new BadRequestException(
+            'This account has been used, so it cannot be deleted; archive it instead',
+          );
+        }
+        await tx.ledgerAccount.delete({ where: { id: accountId } });
+      }),
+    );
+  }
+
   private async requireParent(tx: Tx, legalEntityId: string, parentId: string) {
     const parent = await tx.ledgerAccount.findFirst({
       where: { id: parentId, legalEntityId },

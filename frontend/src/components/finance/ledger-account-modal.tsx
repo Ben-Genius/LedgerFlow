@@ -45,11 +45,13 @@ export function LedgerAccountModal({
   const [description, setDescription] = useState("");
   const [active, setActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setConfirmDelete(false);
     if (account) {
       setCode(account.code);
       setName(account.name);
@@ -82,6 +84,27 @@ export function LedgerAccountModal({
       ),
     [accounts, account, type],
   );
+
+  async function remove() {
+    if (!organisation || !entity || !account) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setError(null);
+    setSaving(true);
+    try {
+      await accountsApi.remove(organisation.id, entity.id, account.id);
+      toast.success("Account deleted", `${account.code} · ${account.name}`);
+      onSaved?.();
+      onClose();
+    } catch (caught) {
+      setError(errorMessage(caught, "Could not delete the account."));
+      setConfirmDelete(false);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -130,6 +153,11 @@ export function LedgerAccountModal({
       }
       footer={
         <>
+          {account && !account.isSystem ? (
+            <Button variant="danger" onClick={remove} disabled={saving} className="mr-auto">
+              {confirmDelete ? "Click again to delete" : "Delete"}
+            </Button>
+          ) : null}
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button form="ledger-account-form" type="submit" variant="primary" loading={saving}>
             {editing ? "Save changes" : "Create account"}

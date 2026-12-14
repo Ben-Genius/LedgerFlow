@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { assertEntityAccess, requireEntity } from '../accounting/entity-scope.js';
 import { JournalsService } from '../accounting/journals/journals.service.js';
-import { parseIsoDate } from '../common/dates.js';
+import { formatIsoDate, parseIsoDate } from '../common/dates.js';
 import { ruleErrorToHttp } from '../common/db-errors.js';
 import { Decimal } from '../common/money.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -15,6 +15,7 @@ import type { TenantRequestContext } from '../tenancy/tenant.decorators.js';
 import type {
   CreateFinancialAccountInput,
   ListFinancialAccountsQuery,
+  SetOpeningBalanceInput,
   UpdateFinancialAccountInput,
 } from './banking.schemas.js';
 
@@ -35,6 +36,8 @@ const SELECT = {
   status: true,
   ledgerAccountId: true,
   ledgerAccount: { select: { code: true } },
+  openingBalanceLockedAt: true,
+  openingBalanceLockedBy: { select: { fullName: true } },
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.FinancialAccountSelect;
@@ -63,7 +66,44 @@ export async function ledgerBalances(
   );
 }
 
-function present(row: Row, balance: Decimal | undefined) {
+interface Opening {
+  journalId: string;
+  number: string | null;
+  amount: Decimal;
+  date: Date;
+}
+
+/** The live (posted, not reversed) opening-balance journal of each account, keyed by account id. */
+async function openingJournals(tx: Tx, rows: Row[]): Promise<Map<string, Opening>> {
+  if (rows.length === 0) return new Map();
+  const ledgerOf = new Map(rows.map((r) => [r.id, r.ledgerAccountId]));
+  const journals = await tx.journalEntry.findMany({
+    where: {
+      source: 'OPENING_BALANCE',
+      sourceId: { in: rows.map((r) => r.id) },
+      status: 'POSTED',
+      reversedBy: null,
+    },
+    select: {
+      id: true,
+      number: true,
+      entryDate: true,
+      sourceId: true,
+      lines: { select: { accountId: true, debit: true, credit: true } },
+    },
+  });
+  const result = new Map<string, Opening>();
+  for (const j of journals) {
+    const ledger = ledgerOf.get(j.sourceId!);
+    const amount = j.lines
+      .filter((l) => l.accountId === ledger)
+      .reduce((sum, l) => sum.plus(l.debit).minus(l.credit), new Decimal(0));
+    result.set(j.sourceId!, { journalId: j.id, number: j.number, amount, date: j.entryDate });
+  }
+  return result;
+}
+
+function present(row: Row, balance: Decimal | undefined, opening?: Opening) {
   return {
     id: row.id,
     name: row.name,
@@ -76,6 +116,18 @@ function present(row: Row, balance: Decimal | undefined) {
     ledgerAccountCode: row.ledgerAccount.code,
     /** From posted journals; negative means overdrawn. */
     balance: (balance ?? new Decimal(0)).toFixed(2),
+    openingBalance: opening
+      ? {
+          amount: opening.amount.toFixed(2),
+          date: formatIsoDate(opening.date),
+          journalId: opening.journalId,
+          journalNumber: opening.number,
+        }
+      : null,
+    /** Once locked, the opening balance can never change again. */
+    openingBalanceLocked: row.openingBalanceLockedAt !== null,
+    openingBalanceLockedAt: row.openingBalanceLockedAt,
+    openingBalanceLockedBy: row.openingBalanceLockedBy?.fullName ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -108,11 +160,11 @@ export class FinancialAccountsService {
         orderBy: [{ kind: 'asc' }, { name: 'asc' }],
         select: SELECT,
       });
-      const balances = await ledgerBalances(
-        tx,
-        rows.map((r) => r.ledgerAccountId),
-      );
-      return rows.map((r) => present(r, balances.get(r.ledgerAccountId)));
+      const [balances, openings] = await Promise.all([
+        ledgerBalances(tx, rows.map((r) => r.ledgerAccountId)),
+        openingJournals(tx, rows),
+      ]);
+      return rows.map((r) => present(r, balances.get(r.ledgerAccountId), openings.get(r.id)));
     });
   }
 
@@ -120,8 +172,7 @@ export class FinancialAccountsService {
     assertEntityAccess(tenant, legalEntityId);
     return this.prisma.withContext(tenant, async (tx) => {
       const row = await this.load(tx, legalEntityId, id);
-      const balances = await ledgerBalances(tx, [row.ledgerAccountId]);
-      return present(row, balances.get(row.ledgerAccountId));
+      return this.presentOne(tx, row);
     });
   }
 
@@ -184,33 +235,13 @@ export class FinancialAccountsService {
           select: SELECT,
         });
 
-        let balance = new Decimal(0);
         if (input.openingBalance) {
-          const equity = await tx.ledgerAccount.findFirst({
-            where: { legalEntityId, systemKey: 'opening_balance_equity' },
-            select: { id: true },
-          });
-          if (!equity) {
-            throw new BadRequestException(
-              'The chart of accounts has no Opening Balance Equity account',
-            );
-          }
-          balance = new Decimal(input.openingBalance.amount);
-          const abs = balance.abs();
-          const inFavour = balance.gt(0);
-          await this.journals.postSystemJournal(tx, tenant, legalEntityId, {
-            entryDate: parseIsoDate(input.openingBalance.date),
-            description: `Opening balance: ${input.name}`,
-            source: 'OPENING_BALANCE',
-            sourceId: account.id,
-            currency: entity.baseCurrency,
-            lines: [
-              { accountId: ledger.id, ...(inFavour ? { debit: abs } : { credit: abs }) },
-              { accountId: equity.id, ...(inFavour ? { credit: abs } : { debit: abs }) },
-            ],
+          await this.postOpening(tx, tenant, legalEntityId, account, entity.baseCurrency, {
+            amount: new Decimal(input.openingBalance.amount),
+            date: input.openingBalance.date,
           });
         }
-        return present(account, balance);
+        return this.presentOne(tx, account);
       });
     } catch (error) {
       throw this.mapErrors(error);
@@ -240,12 +271,119 @@ export class FinancialAccountsService {
             data: { name: input.name, status: input.status },
           });
         }
-        const balances = await ledgerBalances(tx, [row.ledgerAccountId]);
-        return present(row, balances.get(row.ledgerAccountId));
+        return this.presentOne(tx, row);
       });
     } catch (error) {
       throw this.mapErrors(error);
     }
+  }
+
+  /**
+   * Replaces the opening balance while it is unlocked. Posted journals never change, so the
+   * current opening journal is reversed (on its own date) and a new one posted; both stay in
+   * the ledger and the audit history. An amount of "0" just removes the opening balance.
+   */
+  async setOpeningBalance(
+    tenant: TenantRequestContext,
+    legalEntityId: string,
+    id: string,
+    input: SetOpeningBalanceInput,
+  ) {
+    assertEntityAccess(tenant, legalEntityId);
+    try {
+      return await this.prisma.withContext(tenant, async (tx) => {
+        const entity = await requireEntity(tx, legalEntityId);
+        const account = await this.load(tx, legalEntityId, id);
+        if (account.openingBalanceLockedAt) {
+          throw new ConflictException('The opening balance of this account is locked');
+        }
+        const amount = new Decimal(input.amount);
+        const current = (await openingJournals(tx, [account])).get(account.id);
+        if (current && current.amount.eq(amount) && formatIsoDate(current.date) === input.date) {
+          throw new BadRequestException('The opening balance already has this amount and date');
+        }
+        if (!current && amount.isZero()) {
+          throw new BadRequestException('This account has no opening balance to remove');
+        }
+        if (current) {
+          await this.journals.reverseWithin(tx, tenant, legalEntityId, current.journalId, {
+            description: `Opening balance replaced: ${account.name} (${input.reason})`.slice(0, 500),
+          });
+        }
+        if (!amount.isZero()) {
+          await this.postOpening(tx, tenant, legalEntityId, account, entity.baseCurrency, {
+            amount,
+            date: input.date,
+            reason: input.reason,
+          });
+        }
+        return this.presentOne(tx, account);
+      });
+    } catch (error) {
+      throw this.mapErrors(error);
+    }
+  }
+
+  /** Freezes the opening balance for good: the database refuses to unlock it or post round it. */
+  async lockOpeningBalance(tenant: TenantRequestContext, legalEntityId: string, id: string) {
+    assertEntityAccess(tenant, legalEntityId);
+    try {
+      return await this.prisma.withContext(tenant, async (tx) => {
+        const account = await this.load(tx, legalEntityId, id);
+        if (account.openingBalanceLockedAt) {
+          throw new ConflictException('The opening balance of this account is already locked');
+        }
+        const row = await tx.financialAccount.update({
+          where: { id: account.id },
+          data: { openingBalanceLockedAt: new Date(), openingBalanceLockedByUserId: tenant.userId },
+          select: SELECT,
+        });
+        return this.presentOne(tx, row);
+      });
+    } catch (error) {
+      throw this.mapErrors(error);
+    }
+  }
+
+  private async presentOne(tx: Tx, row: Row) {
+    const [balances, openings] = await Promise.all([
+      ledgerBalances(tx, [row.ledgerAccountId]),
+      openingJournals(tx, [row]),
+    ]);
+    return present(row, balances.get(row.ledgerAccountId), openings.get(row.id));
+  }
+
+  /** Posts an opening-balance journal against Opening Balance Equity; negative means overdrawn. */
+  private async postOpening(
+    tx: Tx,
+    tenant: TenantRequestContext,
+    legalEntityId: string,
+    account: Row,
+    currency: string,
+    input: { amount: Decimal; date: string; reason?: string },
+  ) {
+    const equity = await tx.ledgerAccount.findFirst({
+      where: { legalEntityId, systemKey: 'opening_balance_equity' },
+      select: { id: true },
+    });
+    if (!equity) {
+      throw new BadRequestException('The chart of accounts has no Opening Balance Equity account');
+    }
+    const abs = input.amount.abs();
+    const inFavour = input.amount.gt(0);
+    await this.journals.postSystemJournal(tx, tenant, legalEntityId, {
+      entryDate: parseIsoDate(input.date),
+      description: input.reason
+        ? `Opening balance: ${account.name} (${input.reason})`
+        : `Opening balance: ${account.name}`,
+      source: 'OPENING_BALANCE',
+      sourceId: account.id,
+      currency,
+      lines: [
+        { accountId: account.ledgerAccountId, ...(inFavour ? { debit: abs } : { credit: abs }) },
+        { accountId: equity.id, ...(inFavour ? { credit: abs } : { debit: abs }) },
+      ],
+    });
   }
 
   private async load(tx: Tx, legalEntityId: string, id: string) {

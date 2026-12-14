@@ -84,6 +84,7 @@ model User {
   invitationsSent    Invitation[]       @relation("InvitationInvitedBy")
   invitationsUsed    Invitation[]       @relation("InvitationAcceptedBy")
   sessions           UserSession[]
+  openingBalancesLocked FinancialAccount[] @relation("OpeningBalanceLockedBy")
 
   @@map("users")
 }
@@ -590,10 +591,14 @@ model FinancialAccount {
   currency        String                 @db.Char(3)
   ledgerAccountId String                 @map("ledger_account_id") @db.Uuid
   status          FinancialAccountStatus @default(ACTIVE)
+  /// Once set, the opening balance can never change again (database trigger); never cleared.
+  openingBalanceLockedAt       DateTime? @map("opening_balance_locked_at") @db.Timestamptz(3)
+  openingBalanceLockedByUserId String?   @map("opening_balance_locked_by_user_id") @db.Uuid
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organisation      Organisation     @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  openingBalanceLockedBy User?       @relation("OpeningBalanceLockedBy", fields: [openingBalanceLockedByUserId], references: [id], onDelete: Restrict)
   legalEntity       LegalEntity      @relation(fields: [organisationId, legalEntityId], references: [organisationId, id], onDelete: Restrict)
   ledgerAccount     LedgerAccount    @relation(fields: [legalEntityId, ledgerAccountId], references: [legalEntityId, id], onDelete: Restrict)
   transactions      Transaction[]    @relation("TransactionAccount")

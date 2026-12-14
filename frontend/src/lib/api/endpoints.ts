@@ -123,6 +123,11 @@ export const accountsApi = {
       `/legal-entities/${entity}/accounts/${id}`,
       { method: "PATCH", json: input, organisationId: org },
     ),
+  remove: (org: string, entity: string, id: string) =>
+    api<void>(`/legal-entities/${entity}/accounts/${id}`, {
+      method: "DELETE",
+      organisationId: org,
+    }),
 };
 
 // ── Financial (bank / cash / MoMo) accounts ──────────────────────────────────
@@ -154,6 +159,19 @@ export const financialAccountsApi = {
       `/legal-entities/${entity}/financial-accounts/${id}`,
       { method: "PATCH", json: input, organisationId: org },
     ),
+  /** Reverses the current opening journal and posts the new figure; "0" removes it. */
+  setOpeningBalance: (org: string, entity: string, id: string, input: { amount: string; date: string; reason: string }) =>
+    api<FinancialAccount>(`/legal-entities/${entity}/financial-accounts/${id}/opening-balance`, {
+      method: "PUT",
+      json: input,
+      organisationId: org,
+    }),
+  /** One-way: the opening balance can never change again. */
+  lockOpeningBalance: (org: string, entity: string, id: string) =>
+    api<FinancialAccount>(`/legal-entities/${entity}/financial-accounts/${id}/opening-balance/lock`, {
+      method: "POST",
+      organisationId: org,
+    }),
 };
 
 // ── Transactions ─────────────────────────────────────────────────────────────

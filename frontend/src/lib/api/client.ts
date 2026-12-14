@@ -131,7 +131,7 @@ export function refreshSession(): Promise<string | null> {
 }
 
 export interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   json?: unknown;
   organisationId?: string;
   signal?: AbortSignal;

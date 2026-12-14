@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -59,5 +61,17 @@ export class ChartOfAccountsController {
     @Body({ schema: updateAccountSchema }) body: UpdateAccountInput,
   ) {
     return this.accounts.update(tenant, entityId, accountId, body);
+  }
+
+  /** Deletes an account that was never used; a used account is archived instead. */
+  @Delete(':accountId')
+  @HttpCode(204)
+  @RequirePermissions('accounting.manage')
+  async remove(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('entityId', { schema: id }) entityId: string,
+    @Param('accountId', { schema: id }) accountId: string,
+  ) {
+    await this.accounts.remove(tenant, entityId, accountId);
   }
 }

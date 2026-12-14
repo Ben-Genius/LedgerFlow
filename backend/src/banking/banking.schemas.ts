@@ -43,6 +43,22 @@ export const updateFinancialAccountSchema = z
     'Send at least one field to change',
   );
 
+/** Replaces the opening balance: the old opening journal is reversed and a new one posted. */
+export const setOpeningBalanceSchema = z
+  .object({
+    /** "0" removes the opening balance. */
+    amount: z
+      .string()
+      .trim()
+      .regex(
+        /^-?\d{1,15}(\.\d{1,2})?$/,
+        'Amounts are strings such as "1500.00" or "-250.00", with at most 2 decimal places',
+      ),
+    date: isoDate,
+    reason: z.string().trim().min(1, 'Say why the opening balance is changing').max(500),
+  })
+  .strict();
+
 export const listFinancialAccountsQuerySchema = z.object({
   includeArchived: z
     .enum(['true', 'false'])
@@ -200,6 +216,7 @@ export const postManyTransactionsSchema = z
 export type CreateFinancialAccountInput = z.output<
   typeof createFinancialAccountSchema
 >;
+export type SetOpeningBalanceInput = z.output<typeof setOpeningBalanceSchema>;
 export type UpdateFinancialAccountInput = z.output<
   typeof updateFinancialAccountSchema
 >;

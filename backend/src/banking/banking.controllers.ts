@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -27,6 +28,8 @@ import {
   type ImportTransactionsInput,
   importTransactionsSchema,
   type PostManyTransactionsInput,
+  type SetOpeningBalanceInput,
+  setOpeningBalanceSchema,
   postManyTransactionsSchema,
   type ListFinancialAccountsQuery,
   listFinancialAccountsQuerySchema,
@@ -89,6 +92,28 @@ export class FinancialAccountsController {
     body: UpdateFinancialAccountInput,
   ) {
     return this.accounts.update(tenant, entityId, accountId, body);
+  }
+
+  @Put(':accountId/opening-balance')
+  @RequirePermissions('accounts.opening_balance')
+  setOpeningBalance(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('entityId', { schema: id }) entityId: string,
+    @Param('accountId', { schema: id }) accountId: string,
+    @Body({ schema: setOpeningBalanceSchema }) body: SetOpeningBalanceInput,
+  ) {
+    return this.accounts.setOpeningBalance(tenant, entityId, accountId, body);
+  }
+
+  @Post(':accountId/opening-balance/lock')
+  @RequirePermissions('accounts.opening_balance')
+  @HttpCode(HttpStatus.OK)
+  lockOpeningBalance(
+    @CurrentTenant() tenant: TenantRequestContext,
+    @Param('entityId', { schema: id }) entityId: string,
+    @Param('accountId', { schema: id }) accountId: string,
+  ) {
+    return this.accounts.lockOpeningBalance(tenant, entityId, accountId);
   }
 }
 

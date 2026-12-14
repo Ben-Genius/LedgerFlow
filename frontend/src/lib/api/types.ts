@@ -113,6 +113,12 @@ export interface FinancialAccount {
   ledgerAccountId: string;
   ledgerAccountCode: string;
   balance: string;
+  /** The live opening-balance journal, if any. */
+  openingBalance: { amount: string; date: string; journalId: string; journalNumber: string | null } | null;
+  /** Once locked, the opening balance can never change again. */
+  openingBalanceLocked: boolean;
+  openingBalanceLockedAt: string | null;
+  openingBalanceLockedBy: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -377,6 +383,21 @@ export interface AuditLog {
   action: "INSERT" | "UPDATE" | "DELETE" | string;
   changes: unknown;
   occurredAt: string;
+  /** Who made the change; null for database maintenance. */
+  actor: { id: string; name: string; email: string | null } | null;
+  /** A readable name for the record, e.g. "JE-000012 · Office rent". */
+  recordLabel: string | null;
+}
+
+export interface AuditPage extends Paged<AuditLog> {
+  /** Names for ids that appear inside `changes`. */
+  refs: Record<string, string>;
+}
+
+export interface AuditActor {
+  id: string;
+  name: string;
+  email: string | null;
 }
 
 // ── Request payloads ─────────────────────────────────────────────────────────

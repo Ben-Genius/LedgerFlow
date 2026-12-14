@@ -6,6 +6,8 @@ import {
   ArchiveRestore,
   Banknote,
   Landmark,
+  Lock,
+  Scale,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -27,6 +29,7 @@ import { usePaged } from "@/lib/hooks/use-paged";
 import { EmptyState, Menu, MenuItem, MoneyDisplay, PageHeader, Skeleton } from "@/components/ui/misc";
 import { NoCompany, ErrorBlock } from "@/components/finance/states";
 import { FinancialAccountModal } from "@/components/finance/financial-account-modal";
+import { OpeningBalanceModal } from "@/components/finance/opening-balance-modal";
 import { errorMessage } from "@/lib/hooks/use-api";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +52,7 @@ export default function AccountsPage() {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [modalOpen, closeModal, setModalOpen] = useOpenFromQuery();
   const [editing, setEditing] = useState<FinancialAccount | null>(null);
+  const [openingFor, setOpeningFor] = useState<FinancialAccount | null>(null);
 
   const list = useApi<FinancialAccount[]>(
     entityId
@@ -93,6 +97,9 @@ export default function AccountsPage() {
     >
       <MenuItem icon={<Pencil className="size-3.5" />} onClick={() => { setEditing(account); setModalOpen(true); }}>
         Edit details
+      </MenuItem>
+      <MenuItem icon={account.openingBalanceLocked ? <Lock className="size-3.5" /> : <Scale className="size-3.5" />} onClick={() => setOpeningFor(account)}>
+        {account.openingBalanceLocked || !can("accounts.opening_balance") ? "View opening balance" : "Opening balance…"}
       </MenuItem>
       <MenuItem icon={<ArchiveRestore className="size-3.5" />} danger={account.status === "ACTIVE"} onClick={() => void archive(account)}>
         {account.status === "ACTIVE" ? "Archive account" : "Restore account"}
@@ -244,6 +251,7 @@ export default function AccountsPage() {
                             </p>
                           </div>
                           {account.status === "ARCHIVED" ? <Badge tone="warning">Archived</Badge> : null}
+                          <OpeningMarker account={account} currency={currency} />
                         </div>
                       </Td>
                       <Td className="whitespace-nowrap text-[13px] text-muted">{KIND_LABEL[account.kind]} · {account.currency}</Td>
@@ -307,7 +315,10 @@ export default function AccountsPage() {
                   </div>
                 </div>
                 <div className="flex min-h-8 items-center justify-between gap-2 px-3 pb-1 pt-1.5 text-[12px] text-muted">
-                  <span className="font-mono">Ledger {account.ledgerAccountCode}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="font-mono">Ledger {account.ledgerAccountCode}</span>
+                    <OpeningMarker account={account} currency={currency} />
+                  </span>
                   <span className="flex items-center gap-1.5">
                     {account.status === "ARCHIVED" ? <Badge tone="warning">Archived</Badge> : null}
                     {KIND_LABEL[account.kind]} · {account.currency}
@@ -325,7 +336,29 @@ export default function AccountsPage() {
         account={editing}
         onSaved={() => list.mutate()}
       />
+      {openingFor ? (
+        <OpeningBalanceModal
+          key={openingFor.id}
+          account={openingFor}
+          onClose={() => setOpeningFor(null)}
+          onSaved={() => list.mutate()}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** A lock icon once the opening balance is frozen, with the figure on hover. */
+function OpeningMarker({ account, currency }: { account: FinancialAccount; currency: string }) {
+  if (!account.openingBalanceLocked) return null;
+  return (
+    <span
+      className="inline-flex items-center text-faint"
+      title={`Opening balance locked at ${formatMoney(account.openingBalance?.amount ?? 0, currency)}`}
+      aria-label="Opening balance locked"
+    >
+      <Lock className="size-3" />
+    </span>
   );
 }
 

@@ -22,4 +22,10 @@ export class AuditController {
   ) {
     return this.audit.list(tenant, query);
   }
+
+  @Get('actors')
+  @RequirePermissions('audit.view')
+  actors(@CurrentTenant() tenant: TenantRequestContext) {
+    return this.audit.actors(tenant);
+  }
 }
