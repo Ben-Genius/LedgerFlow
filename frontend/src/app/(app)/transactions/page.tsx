@@ -116,6 +116,8 @@ export default function TransactionsPage() {
 
   const canCreate = can("transactions.create");
   const canPost = can("transactions.post");
+  // Ticked drafts can be deleted (create) or posted (post).
+  const canSelect = canCreate || canPost;
   const total = list.data?.total ?? 0;
 
   const resetFilters = () => {
@@ -195,6 +197,27 @@ export default function TransactionsPage() {
 
   function toggleAll() {
     setPicked(allPicked ? new Set() : new Set(selectable.map((tx) => tx.id)));
+  }
+
+  async function postPicked() {
+    if (!organisation || !entity || pickedRows.length === 0) return;
+    setBusy(true);
+    try {
+      const result = await transactionsApi.postMany(organisation.id, entity.id, pickedRows.map((tx) => tx.id));
+      const notes = [
+        result.skipped.length ? `${result.skipped.length} skipped — ${[...new Set(result.skipped.map((s) => s.reason))].join(", ")}` : "",
+        result.notDrafts ? `${result.notDrafts} no longer drafts` : "",
+      ].filter(Boolean).join(" · ");
+      if (result.posted > 0) toast.success(`${result.posted} transaction${result.posted === 1 ? "" : "s"} posted`, notes || undefined);
+      else toast.error("Nothing posted", notes || undefined);
+      // Keep ticks only on drafts that were skipped, so they can be dealt with.
+      setPicked(new Set(result.skipped.map((s) => s.id)));
+      await Promise.all([list.mutate(), drafts.mutate()]);
+    } catch (caught) {
+      toast.error("Could not post", errorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function deleteMany() {
@@ -331,16 +354,26 @@ export default function TransactionsPage() {
           ) : null}
         </Toolbar>
 
-        {canCreate && pickedRows.length > 0 ? (
+        {canSelect && pickedRows.length > 0 ? (
           <div className="flex flex-wrap items-center gap-3 border-y border-line bg-surface-2 px-5 py-2.5 text-[13px]">
             <span className="font-medium">
               {pickedRows.length} draft{pickedRows.length === 1 ? "" : "s"} selected
             </span>
             <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>Clear</Button>
-            <Button size="sm" variant="danger" className="ml-auto" onClick={() => setBulkDeleteOpen(true)}>
-              <Trash2 className="size-3.5" />
-              Delete selected
-            </Button>
+            <div className="ml-auto flex items-center gap-2">
+              {canPost ? (
+                <Button size="sm" variant="primary" loading={busy} onClick={() => void postPicked()}>
+                  <CheckCircle2 className="size-3.5" />
+                  Post selected
+                </Button>
+              ) : null}
+              {canCreate ? (
+                <Button size="sm" variant="danger" disabled={busy} onClick={() => setBulkDeleteOpen(true)}>
+                  <Trash2 className="size-3.5" />
+                  Delete selected
+                </Button>
+              ) : null}
+            </div>
           </div>
         ) : null}
 
@@ -353,7 +386,7 @@ export default function TransactionsPage() {
           <Table>
             <THead>
               <tr>
-                {canCreate ? (
+                {canSelect ? (
                   <Th className="w-10 pr-0">
                     <input
                       type="checkbox"
@@ -382,7 +415,7 @@ export default function TransactionsPage() {
               {list.isLoading && !list.data
                 ? Array.from({ length: 6 }).map((_, index) => (
                     <Tr key={index}>
-                      <Td colSpan={canCreate ? 8 : 7}>
+                      <Td colSpan={canSelect ? 8 : 7}>
                         <Skeleton className="h-5 w-full" />
                       </Td>
                     </Tr>
@@ -393,12 +426,12 @@ export default function TransactionsPage() {
                       className={cn("cursor-pointer", picked.has(tx.id) && tx.status === "DRAFT" && "bg-primary/5")}
                       onClick={() => setSelected(tx)}
                     >
-                      {canCreate ? (
+                      {canSelect ? (
                         <Td className="w-10 pr-0" onClick={(event) => event.stopPropagation()}>
                           <input
                             type="checkbox"
                             aria-label={`Select ${tx.description}`}
-                            title={tx.status === "DRAFT" ? undefined : "Only drafts can be deleted"}
+                            title={tx.status === "DRAFT" ? undefined : "Only drafts can be selected"}
                             className="size-4 accent-[var(--primary)] disabled:opacity-40"
                             checked={tx.status === "DRAFT" && picked.has(tx.id)}
                             disabled={tx.status !== "DRAFT"}
@@ -468,7 +501,7 @@ export default function TransactionsPage() {
                     </Tr>
                   ))}
               {!list.isLoading && rows.length === 0 ? (
-                <TableEmpty colSpan={canCreate ? 8 : 7}>
+                <TableEmpty colSpan={canSelect ? 8 : 7}>
                   {filtered ? "No transactions match these filters." : "No transactions yet — record your first entry."}
                 </TableEmpty>
               ) : null}
