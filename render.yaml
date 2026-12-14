@@ -7,7 +7,9 @@ services:
     # Close to Neon's London region: each request makes several database round trips.
     region: frankfurt
     plan: free
-    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter backend && pnpm --filter backend build
+    # pnpm is preinstalled on Render (/usr/bin is read-only, so `corepack enable` fails there);
+    # it switches itself to the version in package.json "packageManager".
+    buildCommand: pnpm install --frozen-lockfile --filter backend && pnpm --filter backend build
     # Applies any new migrations (never resets data), then starts the API. On a paid plan this
     # can move to preDeployCommand so a failed migration never takes the running API down.
     startCommand: pnpm --filter backend exec prisma migrate deploy && pnpm --filter backend start:prod
