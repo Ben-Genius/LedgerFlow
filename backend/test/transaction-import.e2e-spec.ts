@@ -150,6 +150,43 @@ describe('Transaction import (e2e)', () => {
     expect(byLine[23].errors).toContain('Choose the account this row belongs to');
   });
 
+  it('deletes many drafts at once and leaves posted entries alone', async () => {
+    const entry = (description: string, post: boolean) =>
+      call(a, 'post', `${base()}/transactions`)
+        .send({ type: 'EXPENSE', transactionDate: dec(10), description, amount: '3.00', financialAccountId: bank, categoryAccountId: chart['6990'], post })
+        .expect(201)
+        .then((r) => r.body.id as string);
+    const first = await entry('Bulk draft one', false);
+    const second = await entry('Bulk draft two', false);
+    const posted = await entry('Bulk posted', true);
+
+    const res = await call(a, 'post', `${base()}/transactions/delete-many`).send({ ids: [first, second, posted, first] }).expect(200);
+    expect(res.body).toEqual({ deleted: 2, notDrafts: 1 });
+
+    await call(a, 'get', `${base()}/transactions/${first}`).expect(404);
+    await call(a, 'get', `${base()}/transactions/${second}`).expect(404);
+    expect((await call(a, 'get', `${base()}/transactions/${posted}`).expect(200)).body.status).toBe('POSTED');
+
+    await call(a, 'post', `${base()}/transactions/delete-many`).send({ ids: [] }).expect(400);
+  });
+
+  it('deleting many needs the create permission', async () => {
+    const draft = (
+      await call(a, 'post', `${base()}/transactions`)
+        .send({ type: 'EXPENSE', transactionDate: dec(11), description: 'Viewer cannot delete', amount: '4.00', financialAccountId: bank, categoryAccountId: chart['6990'] })
+        .expect(201)
+    ).body.id as string;
+    const roles = (await call(a, 'get', '/team/roles').expect(200)).body.roles as { key: string; id: string }[];
+    const invite = await call(a, 'post', '/team/invitations')
+      .send({ email: `imp-view${suffix}`, roleId: roles.find((r) => r.key === 'viewer')!.id })
+      .expect(201);
+    const joined = await http.post('/auth/invitations/accept').send({ token: invite.body.token, password: 'a-long-test-password', fullName: 'Vee Viewer' }).expect(200);
+    const viewer = { ...a, token: joined.body.accessToken };
+
+    await call(viewer, 'post', `${base()}/transactions/delete-many`).send({ ids: [draft] }).expect(403);
+    expect((await call(a, 'get', `${base()}/transactions/${draft}`).expect(200)).body.status).toBe('DRAFT');
+  });
+
   it('needs the import permission', async () => {
     const invite = await call(a, 'post', '/team/invitations').send({
       email: `imp-v${suffix}`,
