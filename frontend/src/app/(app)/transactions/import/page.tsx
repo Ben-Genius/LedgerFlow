@@ -244,7 +244,7 @@ export default function ImportTransactionsPage() {
       const category = transfer ? `fa:${transfer}` : transfer === undefined ? "" : (suggestCategory(text, categories) ?? "");
       return {
         ...row,
-        description: row.description || row.counterparty,
+        description: fallbackDescription(row),
         include: row.kind === "transaction" && row.problems.length === 0,
         category,
         suggested: Boolean(category),
@@ -262,6 +262,11 @@ export default function ImportTransactionsPage() {
     await check(next, true, accountsFound);
   }
 
+  /** Statements often leave the narration blank (bank charges, levies); the server needs some text. */
+  function fallbackDescription(r: { description: string; counterparty: string; reference: string; direction: "IN" | "OUT" }) {
+    return r.description.trim() || r.counterparty.trim() || (r.reference.trim() && `Ref ${r.reference.trim()}`) || (r.direction === "IN" ? "Money in" : "Money out");
+  }
+
   // ── Step 3: review ───────────────────────────────────────────────
   function payload(list: ReviewRow[], accountsByLabel = accountMap): ImportRowInput[] {
     return list
@@ -274,7 +279,7 @@ export default function ImportTransactionsPage() {
           financialAccountId: rowAccount(r, accountsByLabel) || undefined,
           direction: r.direction,
           transactionDate: r.date!,
-          description: r.description.slice(0, 500),
+          description: fallbackDescription(r).slice(0, 500),
           counterparty: r.counterparty ? r.counterparty.slice(0, 200) : null,
           reference: r.reference ? r.reference.slice(0, 100) : null,
           amount: centsToString(r.cents),
